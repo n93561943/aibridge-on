@@ -29,6 +29,19 @@ export async function getHomeHeroText(): Promise<string | null> {
   return typeof data?.value === "string" && data.value.trim() ? data.value : null;
 }
 
+export const CONTACT_EMAIL_SETTING_KEY = "contact_email";
+
+/** 개인정보처리방침·이용약관에 싣는 문의 이메일(P8). 설정이 없으면 null(문의 줄을 숨김). */
+export async function getContactEmail(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", CONTACT_EMAIL_SETTING_KEY)
+    .maybeSingle();
+  return typeof data?.value === "string" && data.value.trim() ? data.value : null;
+}
+
 export const BOARD_UPLOAD_LIMIT_SETTING_KEY = "board_upload_daily_limit";
 
 /** 회원 하루(최근 24시간) 이미지 업로드 한도. 관리자만 읽을 수 있다(설정 화면용). 없으면 null. */

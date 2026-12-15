@@ -15,12 +15,14 @@ export function SettingsForm({
   onlineJudgeUrl,
   boardUploadLimit,
   ai,
+  contactEmail,
   defaultTagline,
 }: {
   ai: AiSettings;
   homeHeroText: string;
   onlineJudgeUrl: string;
   boardUploadLimit: number;
+  contactEmail: string;
   defaultTagline: string;
 }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, {});
@@ -70,6 +72,27 @@ export function SettingsForm({
         </p>
         <p id="onlineJudgeUrl-error" className="text-sm text-destructive empty:hidden">
           {errors.onlineJudgeUrl}
+        </p>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2 rounded-xl border bg-background p-4">
+        <legend className="px-1 font-semibold">문의처</legend>
+        <Label htmlFor="contactEmail">문의 이메일</Label>
+        <Input
+          id="contactEmail"
+          name="contactEmail"
+          type="email"
+          defaultValue={contactEmail}
+          placeholder="contact@example.com"
+          aria-invalid={!!errors.contactEmail || undefined}
+          aria-describedby="contactEmail-hint contactEmail-error"
+          className="max-w-sm"
+        />
+        <p id="contactEmail-hint" className="text-xs text-muted-foreground">
+          개인정보처리방침·이용약관에 보이는 문의처입니다. 비우면 문의 줄이 빠집니다.
+        </p>
+        <p id="contactEmail-error" className="text-sm text-destructive empty:hidden">
+          {errors.contactEmail}
         </p>
       </fieldset>
 

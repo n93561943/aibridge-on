@@ -7,7 +7,11 @@ import { aiSettingsFormSchema, aiSettingsRows } from "@/lib/ai/settings";
 import { requireAdmin } from "@/lib/auth/current-user";
 import { POSTS_CACHE_TAG } from "@/lib/posts/public";
 import { ONLINE_JUDGE_SETTING_KEY } from "@/lib/settings/online-judge";
-import { BOARD_UPLOAD_LIMIT_SETTING_KEY, HOME_HERO_SETTING_KEY } from "@/lib/settings/queries";
+import {
+  BOARD_UPLOAD_LIMIT_SETTING_KEY,
+  CONTACT_EMAIL_SETTING_KEY,
+  HOME_HERO_SETTING_KEY,
+} from "@/lib/settings/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export type SettingsState = { ok?: boolean; message?: string; errors?: Record<string, string> };
@@ -27,6 +31,13 @@ const settingsSchema = z.object({
     .int("0~1000 사이 정수를 입력해 주세요.")
     .min(0, "0~1000 사이 정수를 입력해 주세요.")
     .max(1000, "0~1000 사이 정수를 입력해 주세요."),
+  contactEmail: z
+    .string()
+    .trim()
+    .max(200, "이메일이 너무 깁니다.")
+    .refine((v) => v === "" || z.email().safeParse(v).success, {
+      message: "올바른 이메일 주소를 입력해 주세요.",
+    }),
 });
 
 /** 사이트 설정 저장(/admin/settings). 비운 값은 설정을 지워 기본 동작(부제·"준비 중")으로 돌린다. */
@@ -39,6 +50,7 @@ export async function saveSettings(
     homeHeroText: formData.get("homeHeroText") ?? "",
     onlineJudgeUrl: formData.get("onlineJudgeUrl") ?? "",
     boardUploadLimit: formData.get("boardUploadLimit") || undefined,
+    contactEmail: formData.get("contactEmail") ?? "",
   });
   const ai = aiSettingsFormSchema.safeParse({
     aiEnabled: formData.get("aiEnabled"),
@@ -59,6 +71,7 @@ export async function saveSettings(
   for (const [key, value] of [
     [HOME_HERO_SETTING_KEY, parsed.data.homeHeroText],
     [ONLINE_JUDGE_SETTING_KEY, parsed.data.onlineJudgeUrl],
+    [CONTACT_EMAIL_SETTING_KEY, parsed.data.contactEmail],
   ] as const) {
     const { error } = value
       ? await supabase.from("site_settings").upsert({ key, value })
