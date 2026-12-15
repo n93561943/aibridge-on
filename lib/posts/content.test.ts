@@ -4,6 +4,7 @@ import { MAX_IMAGE_BYTES, resolveMimeType, storageSafeName, uploadError } from "
 import {
   type Block,
   extractPlainText,
+  findBlocksByType,
   parseYouTubeId,
   postContentSchema,
   stripTeacherOnlyBlocks,
@@ -33,6 +34,10 @@ describe("postContentSchema", () => {
       }),
       block("youtube", { props: { videoId: "dQw4w9WgXcQ" }, content: undefined }),
       block("callout", { props: { tone: "tip" }, content: text("팁") }),
+      block("aiDiscussion", {
+        props: { keywords: "딥페이크", level: "중등", count: 3, format: "찬반" },
+        content: undefined,
+      }),
     ];
     expect(postContentSchema.safeParse(doc).success).toBe(true);
   });
@@ -128,6 +133,14 @@ describe("extractPlainText", () => {
     expect(stripTeacherOnlyBlocks(doc).map((b) => b.type)).toEqual(["paragraph"]);
   });
 
+  it("AI 토론 주제 블록의 설정(키워드)은 평문에 넣지 않는다", () => {
+    const doc = [
+      block("paragraph", { content: text("본문") }),
+      block("aiDiscussion", { props: { keywords: "딥페이크" }, content: undefined }),
+    ];
+    expect(extractPlainText(doc)).toBe("본문");
+  });
+
   it("하위 블록 속 교사 전용 박스도 뺀다", () => {
     const doc = [
       block("toggleListItem", {
@@ -195,5 +208,19 @@ describe("업로드 규칙", () => {
     expect(storageSafeName("../../etc/passwd")).toBe("etc-passwd");
     expect(storageSafeName("Lesson Plan (final).PDF")).toBe("Lesson-Plan-final.pdf");
     expect(storageSafeName("한글만.png")).toBe("file.png");
+  });
+});
+
+describe("findBlocksByType", () => {
+  it("하위 블록까지 문서 순서대로 찾는다", () => {
+    const inner = block("aiDiscussion");
+    const first = block("aiDiscussion");
+    const doc = [
+      first,
+      block("toggleListItem", { children: [block("paragraph"), inner] }),
+      block("paragraph"),
+    ];
+    expect(findBlocksByType(doc, "aiDiscussion").map((b) => b.id)).toEqual([first.id, inner.id]);
+    expect(findBlocksByType(doc, "youtube")).toEqual([]);
   });
 });

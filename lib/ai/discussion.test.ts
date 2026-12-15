@@ -58,7 +58,7 @@ function makeDeps(overrides: Partial<DiscussionDeps> = {}) {
 const request = { postId: POST, blockId: "ai1", extraRequest: "  게임 사례로 " };
 
 describe("권한·입력", () => {
-  it("비회원 401, 학생·정지 교사 403 — Claude를 부르지 않는다", async () => {
+  it("비회원·학생·정지 교사는 403 — Claude를 부르지 않는다", async () => {
     for (const [viewer, code] of [
       [null, "unauthenticated"],
       [{ userId: "u", role: "student", active: true }, "forbidden"],
@@ -66,7 +66,7 @@ describe("권한·입력", () => {
     ] as const) {
       const { deps, callModel, reserve } = makeDeps({ getViewer: async () => viewer });
       const result = await generateDiscussion(request, deps);
-      expect(result).toMatchObject({ ok: false, code });
+      expect(result).toMatchObject({ ok: false, code, status: 403 });
       expect(callModel).not.toHaveBeenCalled();
       expect(reserve).not.toHaveBeenCalled();
     }

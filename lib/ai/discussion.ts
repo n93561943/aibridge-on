@@ -96,7 +96,8 @@ export type GenerateResult =
 
 /** 상황마다 다른 안내(SPEC: 예산 초과·한도 초과·API 오류는 각각 다른 메시지) */
 export const GENERATE_ERRORS: Record<GenerateErrorCode, { status: number; message: string }> = {
-  unauthenticated: { status: 401, message: "로그인해 주세요." },
+  // SPEC 완료 기준: 학생·비회원이 API를 직접 불러도 403
+  unauthenticated: { status: 403, message: "로그인해 주세요." },
   forbidden: { status: 403, message: "토론 주제는 승인된 교사와 관리자만 만들 수 있습니다." },
   invalid_request: { status: 400, message: "잘못된 요청입니다." },
   not_found: { status: 404, message: "토론 주제 블록을 찾을 수 없습니다. 새로고침해 주세요." },

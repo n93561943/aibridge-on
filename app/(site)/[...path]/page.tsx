@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { getDiscussionPageState } from "@/lib/ai/discussion-view";
 import { getBoardFeedPage, getBoardViewer } from "@/lib/board/feed";
 import { parseFeedOrder } from "@/lib/board/format";
 import {
@@ -167,6 +168,7 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
     }
   }
   if (!post) notFound();
+  const discussion = await getDiscussionPageState(post, viewer);
 
   return (
     <PostView
@@ -177,6 +179,7 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
       judgeUrlTemplate={judgeUrlTemplate}
       preview={previewInfo}
       editHref={viewer.isAdmin ? `/admin/posts/${post.id}` : null}
+      discussion={discussion}
     />
   );
 }

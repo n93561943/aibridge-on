@@ -12,7 +12,7 @@ import {
   SuggestionMenuController,
   useCreateBlockNote,
 } from "@blocknote/react";
-import { CodeXmlIcon, InfoIcon, LockIcon, MonitorPlayIcon } from "lucide-react";
+import { CodeXmlIcon, InfoIcon, LockIcon, MessagesSquareIcon, MonitorPlayIcon } from "lucide-react";
 
 import type { Block } from "@/lib/posts/content";
 
@@ -55,6 +55,14 @@ function customSlashItems(editor: PostEditorType): DefaultReactSuggestionItem[] 
       group: "수업",
       icon: <CodeXmlIcon size={18} />,
       onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "judgeLink" }),
+    },
+    {
+      title: "AI 토론 주제",
+      subtext: "교사가 수업 중에 이 차시 내용으로 토론 주제 만들기",
+      aliases: ["ai", "토론", "discussion", "주제"],
+      group: "수업",
+      icon: <MessagesSquareIcon size={18} />,
+      onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: "aiDiscussion" }),
     },
   ];
 }

@@ -92,6 +92,39 @@ test.describe("커스텀 블록(교사 전용 박스·온라인 저지)", () => 
     expect(data!.content_text).not.toContain("42");
   });
 
+  test("AI 토론 주제 블록: 설정을 고르면 블록 props로 저장되고 평문에는 안 들어간다", async ({
+    page,
+  }) => {
+    await page.goto(`/admin/posts/${postId}`);
+    await page.locator(".bn-editor").click();
+    await page.keyboard.type("토론할 본문");
+    await page.keyboard.press("Enter");
+    await insertBlock(page, "AI 토론");
+    await page.getByLabel("대상").selectOption("고등");
+    await page.getByLabel("주제 수").selectOption("5");
+    await page.getByLabel("형식").selectOption("가치판단");
+    const keywords = page.getByLabel("키워드");
+    await keywords.fill("딥페이크");
+    await keywords.blur();
+    await waitSaved(page);
+
+    const { data } = await adminClient()
+      .from("posts")
+      .select("content, content_text")
+      .eq("id", postId)
+      .single();
+    const block = (data!.content as { type: string; props: Record<string, unknown> }[]).find(
+      (b) => b.type === "aiDiscussion",
+    );
+    expect(block?.props).toMatchObject({
+      level: "고등",
+      count: 5,
+      format: "가치판단",
+      keywords: "딥페이크",
+    });
+    expect(data!.content_text).toBe("토론할 본문");
+  });
+
   test("온라인 저지 문제 링크: 주소 미설정이면 준비 중, 설정하면 활성화", async ({
     page,
     isMobile,

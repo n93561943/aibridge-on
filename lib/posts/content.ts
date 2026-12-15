@@ -24,6 +24,7 @@ export const ALLOWED_BLOCK_TYPES = [
   "callout",
   "youtube",
   "judgeLink",
+  "aiDiscussion",
   ...TEACHER_ONLY_BLOCK_TYPES,
 ] as const;
 
@@ -163,6 +164,19 @@ export function extractPlainText(blocks: Block[]): string {
     .map((l) => l.trim())
     .filter(Boolean)
     .join("\n");
+}
+
+/** 본문(하위 블록 포함)에서 그 종류의 블록을 문서 순서대로 모은다. */
+export function findBlocksByType(blocks: Block[], type: string): Block[] {
+  const found: Block[] = [];
+  const walk = (list: Block[]) => {
+    for (const block of list) {
+      if (block.type === type) found.push(block);
+      walk(block.children);
+    }
+  };
+  walk(blocks);
+  return found;
 }
 
 /** 교사 전용 블록을 뺀 본문(공개 화면·비교사용). 원본은 바꾸지 않는다. */

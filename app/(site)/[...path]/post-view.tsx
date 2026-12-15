@@ -2,11 +2,13 @@ import { ChevronLeftIcon, ChevronRightIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 
 import { PostContent } from "@/components/content/post-content";
+import type { DiscussionPageState } from "@/lib/ai/discussion-view";
 import type { MenuNode } from "@/lib/menus/tree";
 import { postPath } from "@/lib/menus/tree";
 import type { PublicPost, PublicPostSummary } from "@/lib/posts/public";
 import { cn } from "@/lib/utils";
 
+import { AiDiscussionBlock } from "./ai-discussion-block";
 import { Breadcrumb } from "./breadcrumb";
 
 function lessonLabel(p: PublicPostSummary) {
@@ -22,6 +24,7 @@ export function PostView({
   judgeUrlTemplate,
   preview,
   editHref,
+  discussion,
 }: {
   menu: MenuNode;
   parent: MenuNode | null;
@@ -30,6 +33,8 @@ export function PostView({
   judgeUrlTemplate: string | null;
   preview: { status: "draft" | "published" } | null;
   editHref: string | null;
+  /** 본문에 AI 토론 주제 블록이 있을 때 블록별 상태 */
+  discussion: DiscussionPageState | null;
 }) {
   const index = lessons.findIndex((l) => l.id === post.id);
   const prev = index > 0 ? lessons[index - 1] : null;
@@ -123,7 +128,27 @@ export function PostView({
             {post.summary && <p className="text-muted-foreground">{post.summary}</p>}
           </header>
 
-          <PostContent blocks={post.content} judgeUrlTemplate={judgeUrlTemplate} />
+          <PostContent
+            blocks={post.content}
+            judgeUrlTemplate={judgeUrlTemplate}
+            renderAiDiscussion={
+              discussion
+                ? (blockId) => {
+                    const block = discussion.blocks[blockId];
+                    return block ? (
+                      <AiDiscussionBlock
+                        postId={discussion.postId}
+                        block={block}
+                        canGenerate={discussion.canGenerate}
+                        isAdmin={discussion.isAdmin}
+                        aiEnabled={discussion.aiEnabled}
+                        previewOnly={preview !== null}
+                      />
+                    ) : null;
+                  }
+                : undefined
+            }
+          />
 
           {(prev || next) && (
             <nav

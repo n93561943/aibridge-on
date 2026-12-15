@@ -1,6 +1,7 @@
 import { BlockNoteSchema, createCodeBlockSpec, defaultBlockSpecs } from "@blocknote/core";
 import { codeBlockOptions } from "@blocknote/code-block";
 
+import { aiDiscussionBlock } from "./blocks/ai-discussion";
 import { calloutBlock } from "./blocks/callout";
 import { judgeLinkBlock } from "./blocks/judge-link";
 import { teacherBoxBlock } from "./blocks/teacher-box";
@@ -20,6 +21,7 @@ export const postSchema = BlockNoteSchema.create({
     youtube: youtubeBlock(),
     teacherBox: teacherBoxBlock(),
     judgeLink: judgeLinkBlock(),
+    aiDiscussion: aiDiscussionBlock(),
   },
 });
 

@@ -17,7 +17,11 @@ import { CodeBlock } from "./code-block";
 import { alignClass, colorStyle } from "./colors";
 import { Inline, inlinePlainText } from "./inline";
 
-type Ctx = { judgeUrlTemplate: string | null; imageUrlPrefix?: string };
+type Ctx = {
+  judgeUrlTemplate: string | null;
+  imageUrlPrefix?: string;
+  renderAiDiscussion?: (blockId: string) => React.ReactNode;
+};
 
 const SAFE_URL = /^https?:\/\//i;
 const LIST_TYPES = new Set(["bulletListItem", "numberedListItem", "checkListItem"]);
@@ -30,15 +34,18 @@ export function PostContent({
   blocks,
   judgeUrlTemplate,
   imageUrlPrefix,
+  renderAiDiscussion,
 }: {
   blocks: Block[];
   judgeUrlTemplate: string | null;
   /** 주면 이 주소로 시작하는 이미지만 그린다(게시판: 사이트 Storage 업로드만, 외부 이미지 차단) */
   imageUrlPrefix?: string;
+  /** AI 토론 주제 블록(F-09)을 그리는 함수. 없으면(게시판 등) 그리지 않는다. */
+  renderAiDiscussion?: (blockId: string) => React.ReactNode;
 }) {
   return (
     <div className="post-content text-base leading-relaxed break-keep">
-      <Blocks blocks={blocks} ctx={{ judgeUrlTemplate, imageUrlPrefix }} />
+      <Blocks blocks={blocks} ctx={{ judgeUrlTemplate, imageUrlPrefix, renderAiDiscussion }} />
     </div>
   );
 }
@@ -358,6 +365,10 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
 
     case "table":
       return <Table content={block.content} />;
+
+    case "aiDiscussion":
+      // 보는 사람에 따라 다르다(교사: 생성 패널, 학생·비회원: 대표 공개 주제만 또는 숨김).
+      return ctx.renderAiDiscussion?.(block.id) ?? null;
 
     default:
       return null;
