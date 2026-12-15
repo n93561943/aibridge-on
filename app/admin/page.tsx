@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getDashboardCounts } from "@/lib/admin/users";
+import { getAiCostSummary } from "@/lib/ai/cost-dashboard";
 import { requireAdmin } from "@/lib/auth/current-user";
 import { countOpenReportTargets } from "@/lib/board/reports-admin";
+import { getAiSettings } from "@/lib/settings/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "대시보드" };
@@ -46,8 +49,19 @@ function Stat({
 /** 관리자 대시보드(SPEC 7장 /admin): 회원 수, 교사 승인 대기, 보호자 동의 대기, 신고, AI 비용(P7) */
 export default async function AdminDashboardPage() {
   await requireAdmin("/admin");
-  const [counts, openReports] = await Promise.all([getDashboardCounts(), countOpenReportTargets()]);
+  const [counts, openReports, aiCost, aiSettings] = await Promise.all([
+    getDashboardCounts(),
+    countOpenReportTargets(),
+    getAiCostSummary(),
+    getAiSettings(),
+  ]);
   const { members } = counts;
+  const budgetPercent =
+    aiSettings.monthlyBudgetKrw > 0
+      ? Math.round((aiCost.monthCostKrw / aiSettings.monthlyBudgetKrw) * 100)
+      : aiCost.monthCostKrw > 0
+        ? 100
+        : 0;
 
   return (
     <div className="container-site flex max-w-4xl flex-col gap-6 py-8">
@@ -96,7 +110,52 @@ export default async function AdminDashboardPage() {
         <h2 id="ai-heading" className="font-semibold">
           AI 이번 달 비용
         </h2>
-        <Stat label="AI 비용" value="준비 중" hint="AI 토론 주제 기능과 함께 제공됩니다." />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Stat
+            label="이번 달 비용"
+            value={`${aiCost.monthCostKrw.toLocaleString("ko-KR")}원`}
+            hint={`예산 ${aiSettings.monthlyBudgetKrw.toLocaleString("ko-KR")}원 중 ${budgetPercent}%`}
+            alert={budgetPercent >= 80}
+            href="/admin/settings"
+          />
+          <Stat
+            label="이번 달 생성 건수"
+            value={aiCost.monthCount}
+            hint={`오늘 ${aiCost.todayCount}건`}
+          />
+          <Stat label="AI 기능" value={aiSettings.enabled ? "켜짐" : "꺼짐"} href="/admin/settings" />
+        </div>
+
+        {budgetPercent >= 80 && (
+          <Alert variant={budgetPercent >= 100 ? "destructive" : "warning"}>
+            <AlertTitle>
+              {budgetPercent >= 100
+                ? "이번 달 AI 예산을 초과했습니다"
+                : "이번 달 AI 예산의 80%를 넘었습니다"}
+            </AlertTitle>
+            <AlertDescription className="text-inherit">
+              {budgetPercent >= 100
+                ? "예산을 넘으면 새 생성 요청은 자동으로 막힙니다."
+                : "곧 예산에 도달하면 새 생성 요청이 자동으로 막힙니다."}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {aiCost.topTeachers.length > 0 && (
+          <div className="rounded-xl border bg-background p-4">
+            <p className="mb-2 text-sm font-semibold">교사별 사용량(이번 달)</p>
+            <ul className="flex flex-col divide-y text-sm">
+              {aiCost.topTeachers.map((t) => (
+                <li key={t.userId} className="flex items-center justify-between py-2">
+                  <span>{t.nickname}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {t.count}건 · {t.costKrw.toLocaleString("ko-KR")}원
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
     </div>
   );

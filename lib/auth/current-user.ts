@@ -56,3 +56,11 @@ export async function requireAdmin(nextPath?: string): Promise<CurrentUser & { p
   if (toUserRole(user.profile.role) !== "admin" || user.profile.status !== "active") redirect("/");
   return user;
 }
+
+/** 활동 중인 교사·관리자 필수(F-09 보관함 등). 아니면 /me로 보낸다. */
+export async function requireTeacher(nextPath?: string): Promise<CurrentUser & { profile: Profile }> {
+  const user = await requireMember(nextPath);
+  const role = toUserRole(user.profile.role);
+  if ((role !== "teacher" && role !== "admin") || user.profile.status !== "active") redirect("/me");
+  return user;
+}

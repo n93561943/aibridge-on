@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +31,8 @@ export default async function MePage({
   const { id, profile, email } = await requireMember("/me");
   const { notice } = await searchParams;
   const teacherStatus = (profile.teacher_status as keyof typeof teacherStatusLabels) ?? "none";
+  const role = toUserRole(profile.role);
+  const canSeeDiscussions = (role === "teacher" || role === "admin") && profile.status === "active";
 
   return (
     <div className="container-site grid max-w-2xl gap-6 py-8 sm:py-12">
@@ -141,6 +144,25 @@ export default async function MePage({
       )}
 
       <MyBoardActivity userId={id} />
+
+      {canSeeDiscussions && (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>AI 토론 주제 보관함</h2>
+            </CardTitle>
+            <CardDescription>차시에서 저장한 토론 주제를 차시별로 모아 봅니다.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/me/discussions"
+              className="text-sm font-medium underline-offset-4 hover:underline"
+            >
+              보관함 열기 →
+            </Link>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
