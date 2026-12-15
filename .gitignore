@@ -56,5 +56,8 @@ next-env.d.ts
 supabase/.branches
 supabase/.temp
 
+# DB 백업(개인정보 포함, scripts/backup.sh 출력)
+/backups/
+
 # Claude Code 개인 설정(권한 등)
 .claude/settings.local.json

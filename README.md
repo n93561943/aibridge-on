@@ -184,6 +184,18 @@ sudo npx playwright install-deps chromium   # 브라우저 실행용 시스템 �
 
 도메인(aibridgeon.com) 연결은 [`docs/SPEC.md` 2.2 체크리스트](docs/SPEC.md)를 따른다.
 
+## 백업
+
+DB 전체(스키마+데이터)를 덤프하는 스크립트가 있다(SPEC 8장).
+
+```bash
+SUPABASE_DB_URL="postgresql://postgres:<비밀번호>@<호스트>:5432/postgres" ./scripts/backup.sh
+```
+
+- `SUPABASE_DB_URL`은 Supabase 대시보드 → Project Settings → Database → Connection string(URI)에서 복사(비밀번호 퍼센트 인코딩 필요)
+- 결과는 `backups/aibridgeon_<시각>.sql.gz`(개인정보가 들어 있어 `.gitignore`에 이미 제외됨), 30일 지난 파일은 자동 삭제(`BACKUP_KEEP_DAYS`로 조정)
+- 사람이 필요할 때 수동으로 돌리거나 GitHub Actions 같은 스케줄 잡에서 호출한다(Vercel은 파일이 요청마다 사라져 적합하지 않다). Supabase 유료 플랜의 자동 백업(PITR)과 함께 쓰는 이중 안전장치로 생각한다.
+
 ## 폴더 구조
 
 ```
