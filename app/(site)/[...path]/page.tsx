@@ -21,6 +21,7 @@ import {
   type PublicPost,
 } from "@/lib/posts/public";
 import { getOnlineJudgeTemplate } from "@/lib/settings/queries";
+import { ogImageUrl } from "@/lib/site";
 
 import { BoardFeed } from "./board-feed";
 import { BoardPostView } from "./board-post-view";
@@ -49,9 +50,15 @@ async function resolve(path: string[]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path } = await params;
+  const url = `/${path.map(encodeURIComponent).join("/")}`;
   const resolved = await resolve(path);
   if (!resolved) return {};
-  if (!resolved.postSlug) return { title: resolved.menu.title };
+  if (!resolved.postSlug) {
+    return {
+      title: resolved.menu.title,
+      openGraph: { title: resolved.menu.title, url, images: [ogImageUrl(resolved.menu.title)] },
+    };
+  }
   if (resolved.menu.type === "board") {
     if (resolved.edit) return { title: `글 수정 - ${resolved.menu.title}` };
     if (resolved.postSlug === BOARD_SUBMIT_SLUG)
@@ -62,10 +69,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     isAdmin: false,
   });
   if (!post) return { title: resolved.menu.title };
+  const title = `${post.title} - ${resolved.menu.title}`;
+  // 교사 전용 블록은 평문에서 이미 빠져 있다.
+  const description = post.summary ?? (post.contentText.slice(0, 150) || undefined);
   return {
-    title: `${post.title} - ${resolved.menu.title}`,
-    // 교사 전용 블록은 평문에서 이미 빠져 있다.
-    description: post.summary ?? (post.contentText.slice(0, 150) || undefined),
+    title,
+    description,
+    openGraph: {
+      title: post.title,
+      description,
+      url,
+      images: [ogImageUrl(post.title, resolved.menu.title)],
+      type: resolved.menu.type === "board" ? "article" : "website",
+    },
   };
 }
 

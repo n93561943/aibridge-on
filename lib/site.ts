@@ -21,3 +21,10 @@ export type BridgeStageKey = (typeof bridgeStages)[number]["key"];
 export function absoluteUrl(path = "/"): string {
   return new URL(path, publicEnv.NEXT_PUBLIC_SITE_URL + "/").toString();
 }
+
+/** 게시물·메뉴별 OG 이미지(/api/og) 절대 주소. 제목·부제만 넘긴다. */
+export function ogImageUrl(title: string, subtitle?: string): string {
+  const params = new URLSearchParams({ title });
+  if (subtitle) params.set("subtitle", subtitle);
+  return absoluteUrl(`/api/og?${params.toString()}`);
+}

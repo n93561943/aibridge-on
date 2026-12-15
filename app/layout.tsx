@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
 import { publicEnv } from "@/lib/env";
-import { siteConfig } from "@/lib/site";
+import { ogImageUrl, siteConfig } from "@/lib/site";
 
 import "./globals.css";
 
@@ -24,6 +24,10 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
     siteName: siteConfig.name,
+    images: [ogImageUrl(siteConfig.name, siteConfig.tagline)],
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 
