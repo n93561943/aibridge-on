@@ -7,6 +7,7 @@ import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavGroupMenu } from "./nav-group-menu";
 import type { NavItem } from "./nav-items";
+import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 import type { HeaderViewer } from "./viewer";
 
@@ -38,6 +39,9 @@ export function SiteHeader({
           )}
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          <div className="hidden md:block">
+            <ThemeToggle />
+          </div>
           <Button asChild variant="ghost" size="icon" className="size-10">
             <Link href="/search" aria-label="검색">
               <SearchIcon />

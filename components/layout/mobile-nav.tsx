@@ -11,6 +11,7 @@ import { siteConfig } from "@/lib/site";
 
 import type { NavItem } from "./nav-items";
 import { PendingTeachersBadge } from "./pending-teachers-badge";
+import { ThemeToggle } from "./theme-toggle";
 import type { HeaderViewer } from "./viewer";
 
 export function MobileNav({ items, viewer }: { items: NavItem[]; viewer: HeaderViewer | null }) {
@@ -24,8 +25,9 @@ export function MobileNav({ items, viewer }: { items: NavItem[]; viewer: HeaderV
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-72">
-        <SheetHeader>
+        <SheetHeader className="flex-row items-center justify-between">
           <SheetTitle>{siteConfig.name}</SheetTitle>
+          <ThemeToggle />
         </SheetHeader>
         <nav aria-label="모바일 메뉴" className="flex flex-col gap-1 px-4">
           {items.length === 0 ? (

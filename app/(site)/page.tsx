@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { getPublicMenuTree } from "@/lib/menus/queries";
 import { menuHref, type MenuNode, postPath } from "@/lib/menus/tree";
 import { listRecentPublished, type RecentPost } from "@/lib/posts/public";
@@ -23,6 +24,18 @@ const stageColor: Record<BridgeStageKey, string> = {
 
 const RECENT_LESSONS = 6;
 const RECENT_NOTICES = 3;
+/** listRecentPublished에 주는 조회 개수. 통계 수치가 이 값에 닿으면 "+"를 붙인다(정확한 전체 집계는 아님). */
+const RECENT_FETCH_LIMIT = 60;
+
+/** 홈 히어로의 간단 통계 한 칸 */
+function Stat({ value, label }: { value: string | number; label: string }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="order-2 text-sm text-muted-foreground">{label}</dt>
+      <dd className="order-1 text-2xl font-bold tabular-nums">{value}</dd>
+    </div>
+  );
+}
 
 function dateLabel(iso: string | null) {
   return iso
@@ -38,7 +51,7 @@ function dateLabel(iso: string | null) {
 export default async function HomePage() {
   const [tree, recent, heroText] = await Promise.all([
     getPublicMenuTree(),
-    listRecentPublished(60).catch(() => [] as RecentPost[]),
+    listRecentPublished(RECENT_FETCH_LIMIT).catch(() => [] as RecentPost[]),
     getHomeHeroText(),
   ]);
 
@@ -53,23 +66,53 @@ export default async function HomePage() {
     const m = menus.get(post.menuId);
     return m ? [{ post, ...m }] : [];
   });
-  const lessons = withMenu.filter((x) => x.menu.type === "series").slice(0, RECENT_LESSONS);
-  const notices = withMenu.filter((x) => x.menu.type === "board").slice(0, RECENT_NOTICES);
+  const lessonsAll = withMenu.filter((x) => x.menu.type === "series");
+  const noticesAll = withMenu.filter((x) => x.menu.type === "board");
+  const lessons = lessonsAll.slice(0, RECENT_LESSONS);
+  const notices = noticesAll.slice(0, RECENT_NOTICES);
 
   const cards = tree.flatMap((node) => {
     const target = menuHref(node);
     return target ? [{ node, ...target }] : [];
   });
+  const heroCta = cards.find((c) => !c.external);
+  const countLabel = (n: number) => (n >= RECENT_FETCH_LIMIT ? `${n}+` : `${n}`);
 
   return (
     <div className="container-site flex flex-col gap-14 py-12 sm:py-20">
-      <section className="flex flex-col gap-3">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-          AI Bridge<span className="text-brand">:ON</span>
-        </h1>
-        <p className="text-lg break-keep whitespace-pre-line text-muted-foreground sm:text-xl">
-          {heroText ?? siteConfig.tagline}
-        </p>
+      <section className="relative -mx-4 overflow-hidden rounded-3xl border bg-gradient-to-br from-brand/12 via-background to-stage-coding/10 px-6 py-12 sm:mx-0 sm:px-12 sm:py-20">
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 size-full opacity-[0.07] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"
+        >
+          <pattern id="home-hero-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="2" className="fill-brand" />
+          </pattern>
+          <rect width="100%" height="100%" fill="url(#home-hero-dots)" />
+        </svg>
+        <div className="relative flex flex-col gap-5">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
+            AI Bridge<span className="text-brand">:ON</span>
+          </h1>
+          <p className="max-w-2xl text-lg break-keep whitespace-pre-line text-muted-foreground sm:text-xl">
+            {heroText ?? siteConfig.tagline}
+          </p>
+          {heroCta && (
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Button asChild size="lg">
+                <Link href={heroCta.href}>
+                  자료 보러가기
+                  <ArrowRightIcon aria-hidden />
+                </Link>
+              </Button>
+            </div>
+          )}
+          <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+            <Stat value={cards.length} label="학습 메뉴" />
+            <Stat value={countLabel(lessonsAll.length)} label="공개 차시" />
+            <Stat value={countLabel(noticesAll.length)} label="공지사항" />
+          </dl>
+        </div>
       </section>
 
       <section aria-labelledby="model-heading" className="flex flex-col gap-4">
@@ -117,7 +160,7 @@ export default async function HomePage() {
                   <Link
                     href={href}
                     {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="group flex h-full flex-col gap-2 rounded-xl border p-4 transition-colors hover:bg-muted/50"
+                    className="group flex h-full flex-col gap-2 rounded-xl border bg-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
                   >
                     <span className="flex items-center gap-2 font-semibold">
                       <Icon className="size-4 text-brand" aria-hidden />
@@ -154,7 +197,7 @@ export default async function HomePage() {
               <li key={post.id}>
                 <Link
                   href={postPath(menu, parent, post.slug)}
-                  className="flex h-full flex-col gap-1 rounded-xl border p-4 hover:bg-muted/50"
+                  className="flex h-full flex-col gap-1 rounded-xl border bg-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
                 >
                   <span className="text-xs text-muted-foreground">
                     {menu.title}
