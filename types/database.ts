@@ -330,6 +330,66 @@ export type Database = {
           },
         ]
       }
+      judge_solves: {
+        Row: {
+          first_solved_at: string
+          problem_id: number
+          submission_id: string | null
+          user_id: string
+          xp_awarded: number
+        }
+        Insert: {
+          first_solved_at?: string
+          problem_id: number
+          submission_id?: string | null
+          user_id: string
+          xp_awarded: number
+        }
+        Update: {
+          first_solved_at?: string
+          problem_id?: number
+          submission_id?: string | null
+          user_id?: string
+          xp_awarded?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_solves_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problem_stats"
+            referencedColumns: ["problem_id"]
+          },
+          {
+            foreignKeyName: "judge_solves_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problems"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_solves_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "judge_submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_solves_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "judge_submissions_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_solves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       judge_submissions: {
         Row: {
           claimed_at: string | null
@@ -430,6 +490,41 @@ export type Database = {
             columns: ["problem_id"]
             isOneToOne: false
             referencedRelation: "judge_problems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      judge_user_stats: {
+        Row: {
+          last_solved_at: string | null
+          solved_count: number
+          submit_count: number
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          last_solved_at?: string | null
+          solved_count?: number
+          submit_count?: number
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          last_solved_at?: string | null
+          solved_count?: number
+          submit_count?: number
+          updated_at?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_user_stats_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -848,6 +943,32 @@ export type Database = {
       }
     }
     Views: {
+      judge_problem_stats: {
+        Row: {
+          problem_id: number | null
+          solver_count: number | null
+        }
+        Insert: {
+          problem_id?: number | null
+          solver_count?: never
+        }
+        Update: {
+          problem_id?: number | null
+          solver_count?: never
+        }
+        Relationships: []
+      }
+      judge_ranking: {
+        Row: {
+          is_mine: boolean | null
+          last_solved_at: string | null
+          nickname: string | null
+          rank: number | null
+          solved_count: number | null
+          xp: number | null
+        }
+        Relationships: []
+      }
       judge_submissions_public: {
         Row: {
           code_bytes: number | null
@@ -1021,6 +1142,10 @@ export type Database = {
       }
       judge_heartbeat: { Args: { p_version: string }; Returns: undefined }
       judge_requeue_stale: { Args: { p_minutes?: number }; Returns: number }
+      judge_xp_for_difficulty: {
+        Args: { p_difficulty: number }
+        Returns: number
+      }
       open_board_post_menu: {
         Args: { p_post_id: string }
         Returns: {

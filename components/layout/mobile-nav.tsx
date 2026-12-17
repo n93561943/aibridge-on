@@ -52,6 +52,15 @@ export function MobileNav({ items, viewer }: { items: NavItem[]; viewer: HeaderV
               >
                 {viewer.nickname ? `내 정보 (${viewer.nickname})` : "가입 마치기"}
               </Link>
+              {viewer.judge && (
+                <Link
+                  href="/judge"
+                  onClick={() => setOpen(false)}
+                  className="block rounded-md px-2 py-2 font-medium hover:bg-accent"
+                >
+                  온라인 저지 Lv.{viewer.judge.level} · {viewer.judge.xp.toLocaleString("ko-KR")} XP
+                </Link>
+              )}
               {viewer.role === "admin" && (
                 <Link
                   href="/admin"

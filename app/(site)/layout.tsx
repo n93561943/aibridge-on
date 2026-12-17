@@ -10,6 +10,7 @@ import { countPendingTeachers } from "@/lib/admin/users";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { toUserRole } from "@/lib/auth/roles";
 import { isSignupExemptPath } from "@/lib/auth/signup-gate";
+import { getMyJudgeStats } from "@/lib/judge/progress";
 import { getNavItems } from "@/lib/menus/queries";
 import { PATHNAME_HEADER } from "@/lib/supabase/middleware";
 
@@ -23,6 +24,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   }
 
   const role = user?.profile ? toUserRole(user.profile.role) : null;
+  const judgeStats = user?.profile ? await getMyJudgeStats() : null;
   const isActiveAdmin = role === "admin" && user?.profile?.status === "active";
   const viewer: HeaderViewer | null = user
     ? {
@@ -32,6 +34,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         suspended: user.profile?.status === "suspended",
         // 관리자에게만 교사 승인 대기 수를 보여 준다(RLS: 관리자 전체 프로필 조회).
         pendingTeachers: isActiveAdmin ? await countPendingTeachers() : undefined,
+        judge: judgeStats ? { level: judgeStats.level.level, xp: judgeStats.xp } : undefined,
       }
     : null;
 

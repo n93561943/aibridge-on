@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { requireAdmin } from "@/lib/auth/current-user";
+import { getLevelThresholds } from "@/lib/judge/progress";
 import {
   getAiSettings,
   getBoardUploadDailyLimit,
@@ -14,16 +15,18 @@ import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "설정" };
 
-/** 사이트 설정: 홈 문구, 온라인 저지, 게시판 업로드 한도, AI 토론 주제(켜기·예산·환율·일일 한도) */
+/** 사이트 설정: 홈 문구, 온라인 저지(문제 주소·레벨 기준표), 게시판 업로드 한도, AI 토론 주제 */
 export default async function SettingsPage() {
   await requireAdmin("/admin/settings");
-  const [homeHeroText, onlineJudgeUrl, boardUploadLimit, ai, contactEmail] = await Promise.all([
-    getHomeHeroText(),
-    getOnlineJudgeTemplate(),
-    getBoardUploadDailyLimit(),
-    getAiSettings(),
-    getContactEmail(),
-  ]);
+  const [homeHeroText, onlineJudgeUrl, boardUploadLimit, ai, contactEmail, levelThresholds] =
+    await Promise.all([
+      getHomeHeroText(),
+      getOnlineJudgeTemplate(),
+      getBoardUploadDailyLimit(),
+      getAiSettings(),
+      getContactEmail(),
+      getLevelThresholds(),
+    ]);
   return (
     <div className="container-site flex max-w-2xl flex-col gap-6 py-8">
       <header className="flex flex-col gap-1">
@@ -37,6 +40,7 @@ export default async function SettingsPage() {
         boardUploadLimit={boardUploadLimit ?? 30}
         ai={ai}
         contactEmail={contactEmail ?? ""}
+        levelThresholds={levelThresholds.join(", ")}
         defaultTagline={siteConfig.tagline}
       />
     </div>

@@ -3,7 +3,9 @@ import Link from "next/link";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { LevelCard } from "@/components/judge/level-card";
 import { requireMember } from "@/lib/auth/current-user";
+import { getMyJudgeStats, getMyRank } from "@/lib/judge/progress";
 import { roleLabels, toUserRole } from "@/lib/auth/roles";
 
 import { NicknameForm, TeacherForm, WithdrawForm } from "./me-forms";
@@ -145,6 +147,8 @@ export default async function MePage({
 
       <MyBoardActivity userId={id} />
 
+      <MyJudgeProgress />
+
       {canSeeDiscussions && (
         <Card>
           <CardHeader>
@@ -175,5 +179,30 @@ export default async function MePage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** 온라인 저지 레벨·경험치(J5) */
+async function MyJudgeProgress() {
+  const [stats, rank] = await Promise.all([getMyJudgeStats(), getMyRank()]);
+  if (!stats) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>온라인 저지</CardTitle>
+        <CardDescription>문제를 처음 맞힐 때마다 난이도에 따라 경험치를 받습니다.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <LevelCard stats={stats} rank={rank?.rank} />
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Link href="/judge/submissions?mine=1" className="underline underline-offset-4">
+            내 제출 보기
+          </Link>
+          <Link href="/judge/ranking" className="underline underline-offset-4">
+            랭킹 보기
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

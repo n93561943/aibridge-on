@@ -3,12 +3,13 @@ import Link from "next/link";
 
 import { PROBLEMS_PAGE_SIZE, parsePage } from "@/lib/judge/constants";
 import { listProblems } from "@/lib/judge/problems";
+import { getProblemProgress } from "@/lib/judge/progress";
 
 import { ProblemList } from "../problem-list";
 
 export const metadata: Metadata = { title: "문제" };
 
-/** 문제 목록(F-12). 정답자 수·내 해결 여부는 제출이 생기는 J3·J5에서 추가한다. */
+/** 문제 목록(F-12): 번호·제목·난이도·정답자 수·내 해결 여부 */
 export default async function ProblemsPage({
   searchParams,
 }: {
@@ -16,6 +17,7 @@ export default async function ProblemsPage({
 }) {
   const page = parsePage((await searchParams).page);
   const { problems, total } = await listProblems(page);
+  const { solvers, solvedByMe } = await getProblemProgress(problems.map((p) => p.id));
   const lastPage = Math.max(1, Math.ceil(total / PROBLEMS_PAGE_SIZE));
 
   return (
@@ -30,7 +32,12 @@ export default async function ProblemsPage({
           {total === 0 ? "아직 공개된 문제가 없습니다." : "이 페이지에는 문제가 없습니다."}
         </p>
       ) : (
-        <ProblemList problems={problems} label="문제 목록" />
+        <ProblemList
+          problems={problems}
+          label="문제 목록"
+          solvers={solvers}
+          solvedByMe={solvedByMe}
+        />
       )}
 
       {lastPage > 1 && (

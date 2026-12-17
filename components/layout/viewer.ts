@@ -10,4 +10,6 @@ export type HeaderViewer = {
   suspended?: boolean;
   /** 관리자에게만: 교사 승인 대기 수(헤더 배지) */
   pendingTeachers?: number;
+  /** 온라인 저지 레벨·경험치(가입 회원만) */
+  judge?: { level: number; xp: number };
 };

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { aiSettingsFormSchema, aiSettingsRows } from "@/lib/ai/settings";
 import { requireAdmin } from "@/lib/auth/current-user";
+import { JUDGE_LEVEL_SETTING_KEY, parseThresholdsInput, thresholdsError } from "@/lib/judge/level";
 import { POSTS_CACHE_TAG } from "@/lib/posts/public";
 import { ONLINE_JUDGE_SETTING_KEY } from "@/lib/settings/online-judge";
 import {
@@ -52,6 +53,14 @@ export async function saveSettings(
     boardUploadLimit: formData.get("boardUploadLimit") || undefined,
     contactEmail: formData.get("contactEmail") ?? "",
   });
+  // 레벨 기준표: "0, 30, 80, …" → 숫자 배열. 비우면 기본 기준표로 되돌린다(설정 삭제).
+  const thresholdsText = String(formData.get("levelThresholds") ?? "").trim();
+  const thresholds = thresholdsText ? parseThresholdsInput(thresholdsText) : null;
+  const thresholdsMessage = thresholdsText
+    ? thresholds
+      ? thresholdsError(thresholds)
+      : "쉼표로 나눈 0 이상의 정수로 넣어 주세요. 예: 0, 30, 80, 160"
+    : null;
   const ai = aiSettingsFormSchema.safeParse({
     aiEnabled: formData.get("aiEnabled"),
     aiMonthlyBudgetKrw: formData.get("aiMonthlyBudgetKrw") || undefined,
@@ -59,11 +68,12 @@ export async function saveSettings(
     aiDailyLimitTeacher: formData.get("aiDailyLimitTeacher") || undefined,
     aiDailyLimitAdmin: formData.get("aiDailyLimitAdmin") || undefined,
   });
-  if (!parsed.success || !ai.success) {
+  if (!parsed.success || !ai.success || thresholdsMessage) {
     const errors: Record<string, string> = {};
     for (const issue of [...(parsed.error?.issues ?? []), ...(ai.error?.issues ?? [])]) {
       errors[String(issue.path[0])] ??= issue.message;
     }
+    if (thresholdsMessage) errors.levelThresholds = thresholdsMessage;
     return { errors };
   }
 
@@ -82,6 +92,12 @@ export async function saveSettings(
     .from("site_settings")
     .upsert({ key: BOARD_UPLOAD_LIMIT_SETTING_KEY, value: parsed.data.boardUploadLimit });
   if (limitError) return { message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  const { error: levelError } = thresholds
+    ? await supabase
+        .from("site_settings")
+        .upsert({ key: JUDGE_LEVEL_SETTING_KEY, value: thresholds })
+    : await supabase.from("site_settings").delete().eq("key", JUDGE_LEVEL_SETTING_KEY);
+  if (levelError) return { message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   const { error: aiError } = await supabase.from("site_settings").upsert(aiSettingsRows(ai.data));
   if (aiError) return { message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
 

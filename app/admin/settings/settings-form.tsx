@@ -16,8 +16,10 @@ export function SettingsForm({
   boardUploadLimit,
   ai,
   contactEmail,
+  levelThresholds,
   defaultTagline,
 }: {
+  levelThresholds: string;
   ai: AiSettings;
   homeHeroText: string;
   onlineJudgeUrl: string;
@@ -72,6 +74,25 @@ export function SettingsForm({
         </p>
         <p id="onlineJudgeUrl-error" className="text-sm text-destructive empty:hidden">
           {errors.onlineJudgeUrl}
+        </p>
+        <Label htmlFor="levelThresholds" className="mt-2">
+          레벨 기준표(누적 경험치)
+        </Label>
+        <Input
+          id="levelThresholds"
+          name="levelThresholds"
+          inputMode="numeric"
+          defaultValue={levelThresholds}
+          aria-invalid={!!errors.levelThresholds || undefined}
+          aria-describedby="levelThresholds-hint levelThresholds-error"
+        />
+        <p id="levelThresholds-hint" className="text-xs text-muted-foreground">
+          Lv.1, Lv.2, …가 되는 누적 경험치를 쉼표로 나눠 씁니다. 첫 값은 0, 뒤로 갈수록 커져야 하며
+          2~50단계까지 정할 수 있습니다. 경험치는 문제를 처음 맞힐 때 난이도별로 10·20·40·70·100을
+          받습니다. 비우면 기본 기준표로 돌아갑니다. 바꾸면 모든 회원의 레벨이 바로 다시 계산됩니다.
+        </p>
+        <p id="levelThresholds-error" className="text-sm text-destructive empty:hidden">
+          {errors.levelThresholds}
         </p>
       </fieldset>
 
