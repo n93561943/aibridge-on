@@ -480,7 +480,7 @@ site_settings                     -- 키-값 설정
 ```
 - 웹은 제출을 `PENDING`으로 저장만 한다(채점하지 않음).
 - VPS의 워커가 `judge_claim_next()`(`FOR UPDATE SKIP LOCKED`)로 1건씩 가져와 Piston으로 채점하고 결과를 저장한다.
-- 워커는 전용 Postgres 역할 `judge_worker`(judge 테이블·함수 권한만)로 접속한다. `SUPABASE_SERVICE_ROLE_KEY`를 VPS에 두지 않는다.
+- 워커는 전용 Postgres 역할 `judge_worker`로 접속한다. 테이블 권한은 없고 큐 함수 4개(`judge_claim_next`·`judge_finish`·`judge_requeue_stale`·`judge_heartbeat`)만 실행한다. `SUPABASE_SERVICE_ROLE_KEY`를 VPS에 두지 않는다. DB 접속은 Supabase CA 인증서로 검증한다(`worker/README.md`).
 - Piston 포트는 외부에 열지 않는다. 워커만 내부 네트워크로 호출한다.
 - 워커는 30초마다 하트비트를 기록한다. 60초 넘게 끊기면 제출 화면에 "채점 서버 점검 중"을, 관리자 대시보드에 경고를 표시한다.
 - 시작 시와 주기적으로 5분 넘게 `JUDGING`인 제출을 `PENDING`으로 되돌린다.
@@ -495,7 +495,7 @@ judge_test_cases         -- id, problem_id(cascade), input, expected_output, is_
                          -- RLS: is_sample = true 이거나 관리자만 읽기 (히든 케이스는 워커·관리자만)
 judge_submissions        -- id uuid, user_id → profiles(on delete cascade: 탈퇴 시 삭제), problem_id, contest_id null,
                          -- language('python'), source_code(≤ 64KB), status, time_ms, memory_kb, error_message,
-                         -- judged_at, created_at. 읽기는 본인·관리자만
+                         -- judged_at, created_at, claimed_at·judge_attempts(멈춘 채점 복구용). 읽기는 본인·관리자만
 judge_submissions_public -- 뷰: source_code·error_message 제외, 진행 중 대회 제출 제외 (제출 현황 목록용)
 judge_solves             -- PK(user_id, problem_id), first_solved_at, xp_awarded (첫 ACCEPTED 때 트리거로 기록)
 judge_user_stats         -- user_id PK, xp, solved_count, submit_count (트리거 캐시, 랭킹용)
@@ -523,10 +523,11 @@ judge_worker_heartbeat   -- id = 1, last_seen_at, version
 
 #### F-13 제출·채점
 - [ ] 제출 폼: 코드 에디터(CodeMirror 6, Python 강조), 모바일에서도 입력 가능
-- [ ] 판정 규칙: 실행 시간 초과 → TLE, 종료 코드 137 → MLE, 0이 아닌 종료 코드 → RE(stderr 저장), 출력 불일치 → WA, 모두 통과 → AC. Python 문법 오류는 RE로 나온다
-- [ ] 출력 정규화: `\r\n → \n`, 줄 끝 공백 제거, 전체 trim. `time_ms`/`memory_kb`는 테스트케이스 중 최댓값
+- [x] 판정 규칙: 실행 시간 초과 → TLE, 출력 초과 → WA, 종료 코드 137 → MLE, 0이 아닌 종료 코드 → RE, 출력 불일치 → WA, 모두 통과 → AC. Python 문법 오류는 RE로 나온다 (J2, 전체 표는 `worker/README.md`)
+- [x] RE 메시지: 예제에서 난 오류는 stderr 저장, **히든 케이스에서 난 오류는 Python 내장 예외 이름만** 저장(입력값 유출 방지)
+- [x] 출력 정규화: `\r\n → \n`, 줄 끝 공백 제거, 전체 trim. `time_ms`/`memory_kb`는 테스트케이스 중 최댓값
 - [ ] 결과 화면은 최종 상태가 될 때까지 1초마다 자동 갱신
-- [ ] 채점 엔진 오류는 `SYSTEM_ERROR` + "채점 서버 오류가 발생했습니다."
+- [x] 채점 엔진 오류는 `SYSTEM_ERROR` + "채점 서버 오류가 발생했습니다."
 
 #### F-14 관리자 문제 관리
 - [ ] 문제 CRUD, 테스트케이스 추가·삭제·예제 지정(1개 이상)

@@ -61,3 +61,6 @@ supabase/.temp
 
 # Claude Code 개인 설정(권한 등)
 .claude/settings.local.json
+
+# 온라인 저지 채점 워커: DB CA 인증서(서버마다 직접 내려받음)
+/worker/certs/

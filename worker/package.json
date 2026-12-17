@@ -1,0 +1,12 @@
+{
+  "name": "aibridge-judge-worker",
+  "private": true,
+  "description": "온라인 저지 채점 워커 컨테이너 전용 의존성 (개발 시에는 루트 package.json의 의존성을 쓴다)",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "tsx": "^4.23.16"
+  }
+}

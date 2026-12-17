@@ -1,6 +1,7 @@
 # 온라인 저지 채점 서버(SPEC 12.1)
 # - piston: 코드 실행 엔진. 포트는 127.0.0.1에만 묶는다(외부 공개 금지).
-# - worker: 채점 워커(J2에서 추가 예정). Supabase 큐에서 제출을 가져와 piston으로 채점한다.
+# - worker: 채점 워커. Supabase 큐에서 제출을 가져와 piston으로 채점한다(설정: worker/.env, README 참고).
+# Piston만 띄울 때: docker compose -f worker/docker-compose.yml up -d piston
 name: aibridge-judge
 
 services:
@@ -14,11 +15,34 @@ services:
     ports:
       # 로컬 개발용. 운영(VPS)에서도 외부 인터페이스에는 열지 않는다.
       - "127.0.0.1:2000:2000"
+    environment:
+      # 요청할 수 있는 최댓값. 문제 시간 제한은 최대 10초(DB check), 벽시계 제한은 ×2+1초(lib/judge/piston.ts).
+      PISTON_RUN_CPU_TIME: "10000"
+      PISTON_RUN_TIMEOUT: "21000"
+      # 표준 출력·오류 버퍼 한도(기본 1KB). 기대 출력 최대 1MB(DB check)보다 크게 둔다. 넘으면 출력 초과(WA).
+      PISTON_OUTPUT_MAX_SIZE: "2097152"
     volumes:
       # 설치한 언어 런타임을 컨테이너 재생성 후에도 유지한다.
       - piston-packages:/piston/packages
     tmpfs:
       - /tmp:exec
+
+  worker:
+    build:
+      context: ..
+      dockerfile: worker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - piston
+    # JUDGE_DATABASE_URL 등. worker/.env는 커밋하지 않는다(.gitignore의 .env*).
+    env_file:
+      - .env
+    environment:
+      PISTON_URL: http://piston:2000
+    volumes:
+      # Supabase CA 인증서(대시보드 → Database → SSL Configuration에서 내려받음). README 참고.
+      # .env에 JUDGE_DATABASE_CA_FILE=/app/worker/certs/prod-ca-2021.crt
+      - ./certs:/app/worker/certs:ro
 
 volumes:
   piston-packages:

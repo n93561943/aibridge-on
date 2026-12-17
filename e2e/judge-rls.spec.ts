@@ -134,6 +134,62 @@ test.describe("RLS: 온라인 저지 문제·테스트케이스·제출", () => 
     expect(insert.error).not.toBeNull();
   });
 
+  test("채점 워커 함수는 비회원·학생·관리자·service role 누구도 부를 수 없다(judge_worker 전용)", async () => {
+    const clients = {
+      anon: anonClient(),
+      student: await userClient(student.email),
+      admin: await userClient(admin.email),
+      service: adminClient(),
+    };
+    for (const [who, client] of Object.entries(clients)) {
+      const claim = await client.rpc("judge_claim_next");
+      expect(claim.error, `${who} claim`).not.toBeNull();
+      expect(claim.data, `${who} claim`).toBeNull();
+
+      const finish = await client.rpc("judge_finish", {
+        p_id: mySubmissionId,
+        p_status: "ACCEPTED",
+        p_time_ms: 1,
+        p_memory_kb: 1,
+        p_error_message: "",
+      });
+      expect(finish.error, `${who} finish`).not.toBeNull();
+
+      const heartbeat = await client.rpc("judge_heartbeat", { p_version: "가짜" });
+      expect(heartbeat.error, `${who} heartbeat`).not.toBeNull();
+
+      const requeue = await client.rpc("judge_requeue_stale", { p_minutes: 1 });
+      expect(requeue.error, `${who} requeue`).not.toBeNull();
+    }
+
+    // 학생은 자기 제출의 결과를 직접 바꿀 수 없다
+    const update = await clients.student
+      .from("judge_submissions")
+      .update({ status: "ACCEPTED" })
+      .eq("id", mySubmissionId)
+      .select("id");
+    expect(update.data ?? []).toHaveLength(0);
+    const { data: row } = await adminClient()
+      .from("judge_submissions")
+      .select("status")
+      .eq("id", mySubmissionId)
+      .single();
+    expect(row?.status).not.toBe("ACCEPTED");
+  });
+
+  test("채점 서버 상태(하트비트)는 누구나 읽지만 쓸 수 없다", async () => {
+    const anon = anonClient();
+    const read = await anon.from("judge_worker_heartbeat").select("last_seen_at");
+    expect(read.error).toBeNull();
+
+    const student_ = await userClient(student.email);
+    const write = await student_
+      .from("judge_worker_heartbeat")
+      .upsert({ id: 1, last_seen_at: new Date().toISOString(), version: "가짜" })
+      .select("id");
+    expect(write.error).not.toBeNull();
+  });
+
   test("관리자는 비공개 문제·히든 케이스·모든 제출을 읽는다", async () => {
     const client = await userClient(admin.email);
     const { data: problems } = await client

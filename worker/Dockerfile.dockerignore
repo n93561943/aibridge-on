@@ -1,0 +1,9 @@
+# 워커 이미지 빌드 컨텍스트(저장소 루트)에서 필요한 파일만 허용한다. .env·node_modules 등은 보내지 않는다.
+*
+!worker/package.json
+!worker/package-lock.json
+!worker/src/
+worker/src/**/*.test.ts
+!lib/judge/language.ts
+!lib/judge/piston.ts
+!lib/judge/verdict.ts

@@ -332,10 +332,12 @@ export type Database = {
       }
       judge_submissions: {
         Row: {
+          claimed_at: string | null
           contest_id: number | null
           created_at: string
           error_message: string | null
           id: string
+          judge_attempts: number
           judged_at: string | null
           language: string
           memory_kb: number | null
@@ -346,10 +348,12 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          claimed_at?: string | null
           contest_id?: number | null
           created_at?: string
           error_message?: string | null
           id?: string
+          judge_attempts?: number
           judged_at?: string | null
           language?: string
           memory_kb?: number | null
@@ -360,10 +364,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          claimed_at?: string | null
           contest_id?: number | null
           created_at?: string
           error_message?: string | null
           id?: string
+          judge_attempts?: number
           judged_at?: string | null
           language?: string
           memory_kb?: number | null
@@ -427,6 +433,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      judge_worker_heartbeat: {
+        Row: {
+          id: number
+          last_seen_at: string
+          version: string
+        }
+        Insert: {
+          id?: number
+          last_seen_at?: string
+          version?: string
+        }
+        Update: {
+          id?: number
+          last_seen_at?: string
+          version?: string
+        }
+        Relationships: []
       }
       menus: {
         Row: {
@@ -955,6 +979,19 @@ export type Database = {
         }
         Returns: string
       }
+      judge_claim_next: { Args: never; Returns: Json }
+      judge_finish: {
+        Args: {
+          p_error_message: string
+          p_id: string
+          p_memory_kb: number
+          p_status: string
+          p_time_ms: number
+        }
+        Returns: boolean
+      }
+      judge_heartbeat: { Args: { p_version: string }; Returns: undefined }
+      judge_requeue_stale: { Args: { p_minutes?: number }; Returns: number }
       open_board_post_menu: {
         Args: { p_post_id: string }
         Returns: {
