@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DifficultyBadge } from "@/components/judge/difficulty-badge";
 import { JudgeMarkdown } from "@/components/judge/markdown";
+import { WorkerNotice } from "@/components/judge/worker-notice";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { formatMemoryLimit, formatTimeLimit, parseProblemId } from "@/lib/judge/constants";
+import { getActiveMember } from "@/lib/board/write";
 import { getProblem } from "@/lib/judge/problems";
+import { getWorkerStatus } from "@/lib/judge/submissions";
+
+import { SubmitForm } from "./submit-form";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -30,7 +36,70 @@ function SampleBlock({ title, text }: { title: string; text: string }) {
   );
 }
 
-/** 문제 상세(F-12): 설명·입출력 형식·제한·예제(is_sample만). 제출 폼은 J3에서 추가한다. */
+/** 제출 영역: 활동 회원에게만 폼을 보여 준다(권한 3중 검사 중 화면 단계). */
+async function SubmitSection({ problemId }: { problemId: number }) {
+  const [member, worker] = await Promise.all([getActiveMember(), getWorkerStatus()]);
+  const here = `/judge/problems/${problemId}`;
+
+  let body: React.ReactNode;
+  if (member.ok) {
+    body = (
+      <>
+        {!worker.online && <WorkerNotice />}
+        <SubmitForm problemId={problemId} />
+      </>
+    );
+  } else {
+    const notice = {
+      login: (
+        <>
+          코드를 제출하려면{" "}
+          <Link
+            href={`/login?next=${encodeURIComponent(here)}`}
+            className="font-medium underline underline-offset-4"
+          >
+            로그인
+          </Link>
+          해 주세요.
+        </>
+      ),
+      signup: (
+        <>
+          <Link href="/signup" className="font-medium underline underline-offset-4">
+            가입
+          </Link>
+          을 마치면 코드를 제출할 수 있습니다.
+        </>
+      ),
+      inactive: "보호자 동의를 기다리거나 이용이 정지된 계정은 코드를 제출할 수 없습니다.",
+      role: "코드를 제출할 수 없습니다.",
+    }[member.reason];
+    body = (
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+        {notice}
+      </p>
+    );
+  }
+
+  return (
+    <section aria-labelledby="submit" className="flex flex-col gap-4 border-t pt-8">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="submit" className="text-lg font-semibold">
+          코드 제출
+        </h2>
+        <Link
+          href={`/judge/submissions?problem=${problemId}${member.ok ? "&mine=1" : ""}`}
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
+          {member.ok ? "이 문제의 내 제출" : "이 문제의 제출 현황"}
+        </Link>
+      </div>
+      {body}
+    </section>
+  );
+}
+
+/** 문제 상세(F-12·F-13): 설명·입출력 형식·제한·예제(is_sample만)·제출 폼. */
 export default async function ProblemPage({ params }: Props) {
   const problem = await loadProblem(params);
   if (!problem) notFound();
@@ -111,15 +180,7 @@ export default async function ProblemPage({ params }: Props) {
         </section>
       ))}
 
-      <section
-        aria-labelledby="submit"
-        className="flex flex-col gap-2 rounded-xl border border-dashed p-6 text-center"
-      >
-        <h2 id="submit" className="font-semibold">
-          코드 제출
-        </h2>
-        <p className="text-sm text-muted-foreground">제출·채점 기능은 준비 중입니다.</p>
-      </section>
+      <SubmitSection problemId={problem.id} />
     </article>
   );
 }

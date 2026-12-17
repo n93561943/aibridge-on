@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-/** 온라인 저지 하위 메뉴. 제출 현황·랭킹·대회는 해당 단계(J3·J5·J6)에서 추가한다. */
+/** 온라인 저지 하위 메뉴. 랭킹·대회는 해당 단계(J5·J6)에서 추가한다. */
 const ITEMS = [
   { href: "/judge", label: "홈", exact: true },
   { href: "/judge/problems", label: "문제" },
+  { href: "/judge/submissions", label: "제출 현황" },
 ] as const;
 
 export function JudgeNav() {

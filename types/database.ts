@@ -848,7 +848,31 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      judge_submissions_public: {
+        Row: {
+          code_bytes: number | null
+          created_at: string | null
+          id: string | null
+          is_mine: boolean | null
+          judged_at: string | null
+          language: string | null
+          memory_kb: number | null
+          nickname: string | null
+          problem_id: number | null
+          problem_title: string | null
+          status: string | null
+          time_ms: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_submissions_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_log_guardian_resend: {

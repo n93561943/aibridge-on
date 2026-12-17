@@ -117,7 +117,7 @@ test.describe("RLS: 온라인 저지 문제·테스트케이스·제출", () => 
     expect(caseInsert.error).not.toBeNull();
   });
 
-  test("제출은 본인 것만 읽고, 아직(J3 전) 직접 제출할 수 없다", async () => {
+  test("제출 원본은 본인 것만 읽는다(비회원 0행)", async () => {
     const client = await userClient(student.email);
     const { data: subs } = await client
       .from("judge_submissions")
@@ -127,11 +127,123 @@ test.describe("RLS: 온라인 저지 문제·테스트케이스·제출", () => 
 
     const anonSubs = await anonClient().from("judge_submissions").select("id");
     expect(anonSubs.data ?? []).toHaveLength(0);
+  });
 
-    const insert = await client
+  test("활동 회원 제출: 결과·작성자 컬럼은 DB가 정하고, 10초에 1번만", async () => {
+    // 제출 기록이 없는 새 회원(beforeAll의 service role 제출이 10초 제한에 걸리지 않게)
+    const submitter = await createMember();
+    try {
+      const client = await userClient(submitter.email);
+      const ok = await client
+        .from("judge_submissions")
+        .insert({ problem_id: publicId, source_code: "print(3)" } as never)
+        .select("id, user_id, status")
+        .single();
+      expect(ok.error).toBeNull();
+      expect(ok.data).toMatchObject({ user_id: submitter.id, status: "PENDING" });
+
+      // 10초 안에 다시 제출 → P0429
+      const again = await client
+        .from("judge_submissions")
+        .insert({ problem_id: publicId, source_code: "print(4)" } as never);
+      expect(again.error?.code).toBe("P0429");
+
+      // 결과·작성자 컬럼을 직접 넣을 수 없다(컬럼 권한)
+      for (const extra of [
+        { status: "ACCEPTED" },
+        { user_id: other.id },
+        { time_ms: 1 },
+        { contest_id: 1 },
+      ]) {
+        const forged = await client
+          .from("judge_submissions")
+          .insert({ problem_id: publicId, source_code: "print(5)", ...extra } as never);
+        expect(forged.error, JSON.stringify(extra)).not.toBeNull();
+      }
+    } finally {
+      await deleteTestUser(submitter.id);
+    }
+  });
+
+  test("비공개 문제·없는 문제에는 제출할 수 없다", async () => {
+    const submitter = await createMember();
+    try {
+      const client = await userClient(submitter.email);
+      for (const problemId of [privateId, 999_999_999]) {
+        const res = await client
+          .from("judge_submissions")
+          .insert({ problem_id: problemId, source_code: "print(1)" } as never);
+        expect(res.error, String(problemId)).not.toBeNull();
+      }
+    } finally {
+      await deleteTestUser(submitter.id);
+    }
+  });
+
+  test("보호자 동의 대기(만 14세 미만)·정지 회원·비회원은 제출할 수 없다", async () => {
+    const waiting = await createMember({
+      is_under_14: true,
+      guardian_email: "guardian@example.com",
+      status: "pending_guardian",
+    });
+    const suspended = await createMember({ status: "suspended" });
+    try {
+      for (const user of [waiting, suspended]) {
+        const client = await userClient(user.email);
+        const res = await client
+          .from("judge_submissions")
+          .insert({ problem_id: publicId, source_code: "print(3)" } as never);
+        expect(res.error, user.email).not.toBeNull();
+      }
+      const anon = await anonClient()
+        .from("judge_submissions")
+        .insert({ problem_id: publicId, source_code: "print(3)" } as never);
+      expect(anon.error).not.toBeNull();
+
+      const { count } = await adminClient()
+        .from("judge_submissions")
+        .select("id", { count: "exact", head: true })
+        .in("user_id", [waiting.id, suspended.id]);
+      expect(count).toBe(0);
+    } finally {
+      await deleteTestUser(waiting.id);
+      await deleteTestUser(suspended.id);
+    }
+  });
+
+  test("제출 현황 뷰: 누구나 읽지만 소스 코드·오류 메시지·작성자 id가 없고, 비공개 문제 제출은 빠진다", async () => {
+    const db = adminClient();
+    const hidden = await db
       .from("judge_submissions")
-      .insert({ user_id: student.id, problem_id: publicId, source_code: "print(1)" });
-    expect(insert.error).not.toBeNull();
+      .insert({ user_id: other.id, problem_id: privateId, source_code: "print('비공개')" })
+      .select("id")
+      .single();
+    if (hidden.error) throw new Error(hidden.error.message);
+
+    const anon = anonClient();
+    const { data, error } = await anon
+      .from("judge_submissions_public")
+      .select("*")
+      .in("problem_id", [publicId, privateId]);
+    expect(error).toBeNull();
+    expect(data?.length).toBe(2);
+    for (const row of data ?? []) {
+      expect(row).not.toHaveProperty("source_code");
+      expect(row).not.toHaveProperty("error_message");
+      expect(row).not.toHaveProperty("user_id");
+      expect(row.problem_id).toBe(publicId);
+      expect(row.is_mine).toBe(false);
+    }
+
+    // 로그인한 본인에게는 is_mine = true
+    const mine = await (
+      await userClient(student.email)
+    )
+      .from("judge_submissions_public")
+      .select("id, is_mine")
+      .eq("is_mine", true)
+      .eq("problem_id", publicId);
+    expect(mine.data).toEqual([{ id: mySubmissionId, is_mine: true }]);
   });
 
   test("채점 워커 함수는 비회원·학생·관리자·service role 누구도 부를 수 없다(judge_worker 전용)", async () => {
