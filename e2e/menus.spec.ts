@@ -106,13 +106,19 @@ test.describe("메뉴 화면", () => {
       const dialog = page.getByRole("dialog");
       await expect(dialog.getByRole("link", { name: "AI 리터러시" })).toBeVisible();
       await expect(dialog.getByRole("link", { name: "파이썬 기초 코딩" })).toBeVisible();
-      await expect(dialog.getByRole("link", { name: "온라인 저지" })).toHaveCount(0);
+      // 온라인 저지는 사이트 안 /judge로 연결된다(D12)
+      await expect(dialog.getByRole("link", { name: "온라인 저지" })).toHaveAttribute(
+        "href",
+        "/judge",
+      );
     } else {
       const nav = page.getByRole("navigation", { name: "주 메뉴" });
       await expect(nav.getByRole("link", { name: "AI 리터러시" })).toBeVisible();
       await nav.getByRole("button", { name: "AI 코딩" }).click();
       await expect(page.getByRole("menuitem", { name: "파이썬 기초 코딩" })).toBeVisible();
-      await expect(page.getByRole("menuitem", { name: "온라인 저지" })).toHaveCount(0);
+      const judge = page.getByRole("menuitem", { name: "온라인 저지" });
+      await expect(judge).toHaveAttribute("href", "/judge");
+      await expect(judge).not.toHaveAttribute("target", "_blank");
     }
 
     await page.goto("/ai-coding");
@@ -121,10 +127,15 @@ test.describe("메뉴 화면", () => {
   });
 
   test("없는 메뉴·비활성 메뉴·잘못된 상위 경로는 404", async ({ page }) => {
-    for (const path of ["/no-such-menu", "/ai-coding/online-judge", "/ai-literacy/python-basics"]) {
+    for (const path of ["/no-such-menu", "/ai-literacy/python-basics"]) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(404);
     }
+  });
+
+  test("link 메뉴 주소로 들어오면 연결된 주소로 보낸다", async ({ page }) => {
+    await page.goto("/ai-coding/online-judge");
+    await expect(page).toHaveURL(/\/judge$/);
   });
 
   test("비관리자는 /admin/menus에 들어갈 수 없다", async ({ page }) => {

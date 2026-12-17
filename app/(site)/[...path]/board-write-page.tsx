@@ -5,7 +5,7 @@ import { writeAccessMessages } from "@/lib/board/write";
 import type { MenuNode } from "@/lib/menus/tree";
 
 import { BoardWriteForm } from "./board-write-form";
-import { Breadcrumb } from "./breadcrumb";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 
 /** 게시판 글쓰기(/메뉴/submit)·수정(/메뉴/글/edit) 화면 */
 export function BoardWritePage({

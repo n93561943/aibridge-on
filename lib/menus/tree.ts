@@ -1,4 +1,4 @@
-import type { MenuRow } from "./schema";
+import { isInternalPath, type MenuRow } from "./schema";
 
 export type MenuNode = MenuRow & { children: MenuNode[] };
 
@@ -43,7 +43,8 @@ function visibleChildren(node: MenuNode): MenuNode[] {
 }
 
 /**
- * 메뉴를 눌렀을 때 이동할 주소. link는 외부 URL, group은 첫 번째 보이는 하위 메뉴.
+ * 메뉴를 눌렀을 때 이동할 주소. link는 지정 주소(사이트 안 주소는 같은 탭, 외부 주소는 새 탭),
+ * group은 첫 번째 보이는 하위 메뉴.
  * 이동할 곳이 없으면 null.
  */
 export function menuHref(
@@ -52,7 +53,9 @@ export function menuHref(
 ): { href: string; external: boolean } | null {
   if (!node.is_active) return null;
   if (node.type === "link")
-    return node.external_url ? { href: node.external_url, external: true } : null;
+    return node.external_url
+      ? { href: node.external_url, external: !isInternalPath(node.external_url) }
+      : null;
   if (node.type === "group") {
     for (const child of visibleChildren(node)) {
       const target = menuHref(child, node);

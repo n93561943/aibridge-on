@@ -21,6 +21,7 @@ export const RESERVED_SLUGS = [
   "api",
   "auth",
   "guardian",
+  "judge",
   "login",
   "logout",
   "me",
@@ -81,17 +82,18 @@ export const menuInputSchema = menuFormSchema
       });
     }
     if (v.type === "link") {
-      if (v.externalUrl && !isHttpUrl(v.externalUrl)) {
+      if (v.externalUrl && !isMenuLinkUrl(v.externalUrl)) {
         ctx.addIssue({
           code: "custom",
           path: ["externalUrl"],
-          message: "http:// 또는 https://로 시작하는 주소를 입력해 주세요.",
+          message:
+            "http(s)://로 시작하는 외부 주소나 /로 시작하는 사이트 안 주소(예: /judge)를 입력해 주세요.",
         });
       } else if (!v.externalUrl && v.isActive) {
         ctx.addIssue({
           code: "custom",
           path: ["externalUrl"],
-          message: "외부 주소를 입력해야 메뉴를 활성화할 수 있습니다.",
+          message: "주소를 입력해야 메뉴를 활성화할 수 있습니다.",
         });
       }
     }
@@ -116,6 +118,19 @@ export const menuInputSchema = menuFormSchema
   }));
 
 export type MenuInput = z.output<typeof menuInputSchema>;
+
+/**
+ * 사이트 안 주소: '/'로 시작하되 '//'·'/\\'로 시작하지 않는다(다른 사이트로 가는 주소 차단).
+ * DB check 제약(p10_judge_problems 마이그레이션)과 같게 유지한다.
+ */
+export function isInternalPath(value: string): boolean {
+  return /^\/([^/\\].*)?$/.test(value);
+}
+
+/** link 메뉴 주소: http(s) 외부 주소 또는 사이트 안 주소 */
+export function isMenuLinkUrl(value: string): boolean {
+  return isInternalPath(value) || isHttpUrl(value);
+}
 
 function isHttpUrl(value: string): boolean {
   try {

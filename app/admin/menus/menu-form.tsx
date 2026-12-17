@@ -147,17 +147,19 @@ export function MenuForm({
 
       {type === "link" && (
         <div className="grid gap-2">
-          <Label htmlFor={fieldId("externalUrl")}>외부 주소</Label>
+          <Label htmlFor={fieldId("externalUrl")}>주소</Label>
           <Input
             id={fieldId("externalUrl")}
             name="externalUrl"
-            type="url"
+            type="text"
             inputMode="url"
             defaultValue={textDefault("externalUrl", menu?.external_url)}
-            placeholder="https://"
+            placeholder="https://… 또는 /judge"
             {...errorProps("externalUrl")}
           />
-          <p className="text-xs text-muted-foreground">방문자가 누르면 새 탭으로 열립니다.</p>
+          <p className="text-xs text-muted-foreground">
+            외부 주소(https://…)는 새 탭, 사이트 안 주소(/로 시작)는 같은 탭으로 열립니다.
+          </p>
           <ErrorText id={`${fieldId("externalUrl")}-error`} message={errors.externalUrl} />
         </div>
       )}

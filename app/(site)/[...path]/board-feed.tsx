@@ -15,7 +15,7 @@ import { menuPath, type MenuNode } from "@/lib/menus/tree";
 import { cn } from "@/lib/utils";
 
 import { BoardFeedList } from "./board-feed-list";
-import { Breadcrumb } from "./breadcrumb";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 
 /** 레딧 스타일 게시판 피드(F-08): 정렬 탭 + 카드 목록(무한 스크롤) */
 export function BoardFeed({

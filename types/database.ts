@@ -277,6 +277,157 @@ export type Database = {
           },
         ]
       }
+      judge_problems: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          difficulty: number
+          id: number
+          input_format: string
+          is_public: boolean
+          memory_limit_kb: number
+          output_format: string
+          time_limit_ms: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description: string
+          difficulty?: number
+          id?: number
+          input_format?: string
+          is_public?: boolean
+          memory_limit_kb?: number
+          output_format?: string
+          time_limit_ms?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          difficulty?: number
+          id?: number
+          input_format?: string
+          is_public?: boolean
+          memory_limit_kb?: number
+          output_format?: string
+          time_limit_ms?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_problems_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      judge_submissions: {
+        Row: {
+          contest_id: number | null
+          created_at: string
+          error_message: string | null
+          id: string
+          judged_at: string | null
+          language: string
+          memory_kb: number | null
+          problem_id: number
+          source_code: string
+          status: string
+          time_ms: number | null
+          user_id: string
+        }
+        Insert: {
+          contest_id?: number | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          judged_at?: string | null
+          language?: string
+          memory_kb?: number | null
+          problem_id: number
+          source_code: string
+          status?: string
+          time_ms?: number | null
+          user_id: string
+        }
+        Update: {
+          contest_id?: number | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          judged_at?: string | null
+          language?: string
+          memory_kb?: number | null
+          problem_id?: number
+          source_code?: string
+          status?: string
+          time_ms?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_submissions_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problems"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      judge_test_cases: {
+        Row: {
+          created_at: string
+          expected_output: string
+          id: number
+          input: string
+          is_sample: boolean
+          problem_id: number
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          expected_output?: string
+          id?: never
+          input?: string
+          is_sample?: boolean
+          problem_id: number
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          expected_output?: string
+          id?: never
+          input?: string
+          is_sample?: boolean
+          problem_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_test_cases_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menus: {
         Row: {
           board_allow_comments: boolean

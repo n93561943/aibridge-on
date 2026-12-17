@@ -9,7 +9,7 @@ import type { PublicPost, PublicPostSummary } from "@/lib/posts/public";
 import { cn } from "@/lib/utils";
 
 import { AiDiscussionBlock } from "./ai-discussion-block";
-import { Breadcrumb } from "./breadcrumb";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 
 function lessonLabel(p: PublicPostSummary) {
   return p.lessonNo !== null ? `${p.lessonNo}차시` : null;

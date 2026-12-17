@@ -104,8 +104,22 @@ describe("menuInputSchema", () => {
     expect(result.error?.issues[0].path).toEqual(["parentId"]);
   });
 
-  it("link를 활성화하려면 http(s) 주소가 필요하다", () => {
-    const link = { ...base, type: "link", slug: "judge" };
+  it("judge는 온라인 저지 주소라 메뉴 slug로 쓸 수 없다", () => {
+    expect(menuInputSchema.safeParse({ ...base, slug: "judge" }).error?.issues[0].path).toEqual([
+      "slug",
+    ]);
+  });
+
+  it("link는 사이트 안 주소(/로 시작)를 받되 다른 사이트로 가는 주소는 거부한다", () => {
+    const link = { ...base, type: "link", slug: "online-judge" };
+    expect(menuInputSchema.parse({ ...link, externalUrl: "/judge" }).external_url).toBe("/judge");
+    for (const bad of ["//evil.example.com", "/\\evil.example.com", "judge", "ftp://x"]) {
+      expect(menuInputSchema.safeParse({ ...link, externalUrl: bad }).success).toBe(false);
+    }
+  });
+
+  it("link를 활성화하려면 주소가 필요하다", () => {
+    const link = { ...base, type: "link", slug: "online-judge" };
     expect(menuInputSchema.safeParse(link).error?.issues[0].path).toEqual(["externalUrl"]);
     expect(menuInputSchema.safeParse({ ...link, externalUrl: "javascript:alert(1)" }).success).toBe(
       false,
@@ -206,6 +220,13 @@ describe("menuHref·toNavItems", () => {
       href: "https://judge.example.com",
       external: true,
     });
+  });
+
+  it("link의 사이트 안 주소는 같은 탭으로 연다", () => {
+    const r = seedRows();
+    const judge = { ...r.judge, is_active: true, external_url: "/judge" };
+    const items = toNavItems(buildMenuTree([r.coding, judge, r.python]));
+    expect(items[0].children?.[1]).toEqual({ title: "online-judge", href: "/judge" });
   });
 
   it("보이는 하위 메뉴가 없는 그룹·비활성 메뉴는 헤더에서 뺀다", () => {

@@ -4,7 +4,7 @@ import type { MenuNode } from "@/lib/menus/tree";
 import { postPath } from "@/lib/menus/tree";
 import type { PublicPostSummary } from "@/lib/posts/public";
 
-import { Breadcrumb } from "./breadcrumb";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 
 /** 차시 목록(F-07): 번호·제목·요약 */
 export function SeriesList({

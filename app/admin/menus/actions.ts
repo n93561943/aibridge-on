@@ -134,7 +134,7 @@ export async function setMenuActive(id: string, isActive: boolean): Promise<Menu
     .maybeSingle();
   if (!menu) return { ok: false, message: "메뉴를 찾을 수 없습니다. 새로고침해 주세요." };
   if (isActive && menu.type === "link" && !menu.external_url) {
-    return { ok: false, message: "외부 주소를 먼저 입력해야 활성화할 수 있습니다." };
+    return { ok: false, message: "주소를 먼저 입력해야 활성화할 수 있습니다." };
   }
 
   const { error } = await supabase.from("menus").update({ is_active: isActive }).eq("id", id);

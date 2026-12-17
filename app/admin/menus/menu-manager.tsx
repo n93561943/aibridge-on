@@ -372,7 +372,7 @@ function MenuItem({
                   {node.external_url}
                 </span>
               ) : (
-                "외부 주소를 입력하면 활성화할 수 있습니다."
+                "주소를 입력하면 활성화할 수 있습니다."
               )
             ) : node.type === "group" ? (
               `/${node.slug} → 첫 번째 하위 메뉴로 이동`

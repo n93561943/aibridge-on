@@ -5,7 +5,7 @@ import type { BoardDetailViewer, BoardPostDetail } from "@/lib/board/post";
 import { menuPath, type MenuNode } from "@/lib/menus/tree";
 
 import { BoardPostActionsBar } from "./board-post-actions-bar";
-import { Breadcrumb } from "./breadcrumb";
+import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { CommentSection } from "./comment-section";
 
 /** 게시판 글 상세(F-08): 본문 + 투표·공유·관리 + 댓글 트리 */
