@@ -1003,6 +1003,11 @@ export type Database = {
         }
         Returns: string
       }
+      judge_admin_bulk_create: { Args: { p_problems: Json }; Returns: number }
+      judge_admin_save_problem: {
+        Args: { p_id: number | null; p_problem: Json; p_test_cases: Json }
+        Returns: number
+      }
       judge_claim_next: { Args: never; Returns: Json }
       judge_finish: {
         Args: {

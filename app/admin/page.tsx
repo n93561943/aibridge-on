@@ -6,6 +6,7 @@ import { getDashboardCounts } from "@/lib/admin/users";
 import { getAiCostSummary } from "@/lib/ai/cost-dashboard";
 import { requireAdmin } from "@/lib/auth/current-user";
 import { countOpenReportTargets } from "@/lib/board/reports-admin";
+import { getJudgeServerStatus } from "@/lib/judge/admin";
 import { getAiSettings } from "@/lib/settings/queries";
 import { cn } from "@/lib/utils";
 
@@ -46,14 +47,15 @@ function Stat({
   );
 }
 
-/** 관리자 대시보드(SPEC 7장 /admin): 회원 수, 교사 승인 대기, 보호자 동의 대기, 신고, AI 비용(P7) */
+/** 관리자 대시보드(SPEC 7장 /admin): 회원 수, 교사 승인 대기, 보호자 동의 대기, 신고, AI 비용(P7), 채점 서버(P10) */
 export default async function AdminDashboardPage() {
   await requireAdmin("/admin");
-  const [counts, openReports, aiCost, aiSettings] = await Promise.all([
+  const [counts, openReports, aiCost, aiSettings, judge] = await Promise.all([
     getDashboardCounts(),
     countOpenReportTargets(),
     getAiCostSummary(),
     getAiSettings(),
+    getJudgeServerStatus(),
   ]);
   const { members } = counts;
   const budgetPercent =
@@ -106,6 +108,27 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
+      <section aria-labelledby="judge-heading" className="flex flex-col gap-3">
+        <h2 id="judge-heading" className="font-semibold">
+          온라인 저지
+        </h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat
+            label="채점 서버"
+            value={judge.online ? "정상" : "연결 끊김"}
+            alert={!judge.online}
+            href="/admin/judge"
+          />
+          <Stat
+            label="채점 대기"
+            value={judge.pending}
+            alert={judge.staleJudging > 0}
+            hint={judge.staleJudging > 0 ? `멈춘 채점 ${judge.staleJudging}건` : undefined}
+            href="/admin/judge"
+          />
+        </div>
+      </section>
+
       <section aria-labelledby="ai-heading" className="flex flex-col gap-3">
         <h2 id="ai-heading" className="font-semibold">
           AI 이번 달 비용
@@ -123,7 +146,11 @@ export default async function AdminDashboardPage() {
             value={aiCost.monthCount}
             hint={`오늘 ${aiCost.todayCount}건`}
           />
-          <Stat label="AI 기능" value={aiSettings.enabled ? "켜짐" : "꺼짐"} href="/admin/settings" />
+          <Stat
+            label="AI 기능"
+            value={aiSettings.enabled ? "켜짐" : "꺼짐"}
+            href="/admin/settings"
+          />
         </div>
 
         {budgetPercent >= 80 && (
