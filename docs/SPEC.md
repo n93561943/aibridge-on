@@ -19,7 +19,7 @@
 | 핵심 특징 | ① 관리자가 메뉴를 직접 생성 ② Notion 스타일 블록 에디터로 차시 자료 작성 ③ 레딧 스타일 게시판 ④ 비밀번호 없는 이메일 코드 로그인 ⑤ AI 토론 주제 생성 |
 
 ### 1.1 범위 밖
-- 온라인 저지(채점 시스템): 별도 사이트로 운영. 이 사이트에서는 **외부 링크 메뉴**로만 연결한다.
+- ~~온라인 저지(채점 시스템): 별도 사이트로 운영~~ → **D12로 변경: 사이트 안 `/judge`로 구현한다(12장).**
 - 기존 차시 자료(Word 등) 가져오기 기능: 만들지 않는다(관리자가 직접 입력).
 - 결제, 실시간 채팅, 모바일 앱
 
@@ -85,7 +85,7 @@ AI Bridge:ON (홈)
 ├─ AI 리터러시          type=series  (16차시)
 ├─ AI 코딩              type=group
 │   ├─ 파이썬 기초 코딩   type=series
-│   ├─ 온라인 저지        type=link   → 외부 URL, 새 탭
+│   ├─ 온라인 저지        type=link   → 내부 주소 /judge, 같은 탭 (D12)
 │   └─ 인공지능 코딩      type=series
 ├─ 바이브코딩            type=series  (16차시)
 └─ 공지사항              type=board   (글쓰기: admin, 댓글·추천: 회원)
@@ -96,7 +96,7 @@ AI Bridge:ON (홈)
 |---|---|---|
 | 게시글(차시형 문서) | `series` | Notion 스타일 블록 에디터로 관리자가 작성하는 문서 모음. 차시 번호·순서, 이전/다음 차시 이동 |
 | 게시판 | `board` | **레딧 스타일** 피드. 제목+본문 글, 추천/비추천, 대댓글, 정렬. 지금은 공지사항에 쓰고, 나중에 회원 토론 게시판으로 확장 |
-| 외부 링크 | `link` | 외부 URL을 새 탭으로 연다(온라인 저지) |
+| 링크 | `link` | `http(s)://` 외부 URL은 새 탭, `/`로 시작하는 내부 주소는 같은 탭으로 연다(온라인 저지 `/judge`) |
 | 그룹 | `group` | 하위 메뉴를 묶는 상위 메뉴(자체 페이지 없음, 첫 하위 메뉴로 이동) |
 
 - 메뉴 깊이는 최대 2단계(대메뉴 > 하위메뉴).
@@ -242,6 +242,8 @@ site_settings                     -- 키-값 설정
 | `/admin/reports` | 신고 처리 | admin |
 | `/admin/settings` | AI 설정·예산, 홈 문구, 온라인 저지 URL | admin |
 | `/privacy`, `/terms` | 개인정보처리방침, 이용약관 | 모두 |
+| `/judge/**` | 온라인 저지(문제·제출·랭킹·대회) — 12.3 참고 | 열람 모두, 제출 활동 회원 |
+| `/admin/judge/**` | 채점 서버 상태, 문제·대회 관리 | admin |
 
 - 모든 화면은 모바일 반응형(390px 기준). 헤더: 로고(시안 확정 후 SVG 교체) + 동적 메뉴 + 로그인/내 정보, 모바일은 햄버거 메뉴.
 
@@ -435,6 +437,7 @@ site_settings                     -- 키-값 설정
 | **P7 AI** | F-09, 비용 대시보드 | 토론 주제 생성 |
 | **P8 마무리** | 개인정보처리방침·약관, SEO, 접근성 점검, E2E 테스트, 백업 | 정식 오픈 |
 | **P9 확장(선택)** | 10장 | |
+| **P10 온라인 저지** | 12장 (J0~J7 하위 단계로 나눠 한 단계씩 진행) | 사이트 내 채점 |
 
 ---
 
@@ -456,9 +459,106 @@ site_settings                     -- 키-값 설정
 | D3 | 비회원 열람 | 모든 수업 자료 열람 가능 |
 | D4 | 등급 | 가입 시 기본 학생. 교사는 가입 때 신청 + 소속학교·직급·과목 입력 → **관리자 승인** 후 교사 등급 |
 | D5 | AI 토론 주제 | **교사 이상만 생성**. 차시 본문(+선택 키워드·추가 요청)을 바탕으로 AI가 생성. 관리자 대표 공개분만 학생·비회원에게 표시. 월 API 비용 한도 10,000원(테스트용) |
-| D6 | 온라인 저지 | 별도 사이트 운영, 링크 메뉴만 제공 |
+| D6 | 온라인 저지 | ~~별도 사이트 운영, 링크 메뉴만 제공~~ → D12로 대체 |
 | D7 | 만 14세 미만 | 가입 가능 → 보호자 이메일 동의 절차 적용 |
 | D8 | 호스팅 | 클라우드(Vercel + Supabase). 도메인 **aibridgeon.com**. 예산 `[미정]` |
 | D9 | 에디터 | 사이트 자체 Notion 스타일 에디터(실제 Notion 연동 아님) |
 | D10 | 분류 이동 | 게시물을 다른 메뉴로 이동 |
 | D11 | 기존 자료 | 사이트로 옮기지 않음(가져오기 기능 없음) |
+| D12 | 온라인 저지 (2026-12-17, D6 대체) | 사이트 안 `/judge`로 구현해 회원 계정 공유. 채점 서버는 **별도 소형 VPS**(Piston + 워커). 출제(문제·대회)는 **관리자만**. 언어는 **Python 먼저**(언어 추가는 확장). 1차 범위: 문제·제출·채점·랭킹·레벨/경험치·대회·차시 문서 연동. 공지는 기존 공지사항 게시판 사용 |
+
+---
+
+## 12. 온라인 저지 (P10, D12)
+
+> 별도 사이트용으로 쓴 `docs/DEVELOPMENT_PLAN.md`는 판정 규칙·스코어보드 규칙 참고 문서로만 쓴다.
+> 기술 스택은 이 문서(2장)를 따른다: Prisma·Auth.js·TanStack Query는 쓰지 않는다.
+
+### 12.1 구성
+```
+[브라우저] ─ Vercel(Next.js) ─ Supabase(Postgres) ◀── 폴링 ── [VPS] 채점 워커 ──▶ Piston(localhost)
+```
+- 웹은 제출을 `PENDING`으로 저장만 한다(채점하지 않음).
+- VPS의 워커가 `judge_claim_next()`(`FOR UPDATE SKIP LOCKED`)로 1건씩 가져와 Piston으로 채점하고 결과를 저장한다.
+- 워커는 전용 Postgres 역할 `judge_worker`(judge 테이블·함수 권한만)로 접속한다. `SUPABASE_SERVICE_ROLE_KEY`를 VPS에 두지 않는다.
+- Piston 포트는 외부에 열지 않는다. 워커만 내부 네트워크로 호출한다.
+- 워커는 30초마다 하트비트를 기록한다. 60초 넘게 끊기면 제출 화면에 "채점 서버 점검 중"을, 관리자 대시보드에 경고를 표시한다.
+- 시작 시와 주기적으로 5분 넘게 `JUDGING`인 제출을 `PENDING`으로 되돌린다.
+- 공개 Piston API(emkc.org)는 쓰지 않는다(화이트리스트 전용). 반드시 자체 설치한다.
+
+### 12.2 데이터 모델 (모든 테이블 RLS)
+```sql
+judge_problems           -- id bigint identity, title, description(markdown), input_format, output_format,
+                         -- time_limit_ms(기본 1000), memory_limit_kb(기본 131072), difficulty smallint(1~5),
+                         -- is_public bool(대회 전용 문제 숨김), created_by → profiles, created_at, updated_at
+judge_test_cases         -- id, problem_id(cascade), input, expected_output, is_sample, sort_order
+                         -- RLS: is_sample = true 이거나 관리자만 읽기 (히든 케이스는 워커·관리자만)
+judge_submissions        -- id uuid, user_id → profiles(on delete cascade: 탈퇴 시 삭제), problem_id, contest_id null,
+                         -- language('python'), source_code(≤ 64KB), status, time_ms, memory_kb, error_message,
+                         -- judged_at, created_at. 읽기는 본인·관리자만
+judge_submissions_public -- 뷰: source_code·error_message 제외, 진행 중 대회 제출 제외 (제출 현황 목록용)
+judge_solves             -- PK(user_id, problem_id), first_solved_at, xp_awarded (첫 ACCEPTED 때 트리거로 기록)
+judge_user_stats         -- user_id PK, xp, solved_count, submit_count (트리거 캐시, 랭킹용)
+judge_contests / judge_contest_problems(label "A","B"…) / judge_contest_participants
+judge_worker_heartbeat   -- id = 1, last_seen_at, version
+```
+- 제출 상태: `PENDING, JUDGING, ACCEPTED, WRONG_ANSWER, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED, RUNTIME_ERROR, COMPILE_ERROR, SYSTEM_ERROR`
+- 제출 가능: `is_active_member()`(보호자 동의 대기·정지 회원 불가). 도배 방지: 회원당 10초에 1번(DB 트리거).
+
+### 12.3 화면
+| 경로 | 화면 |
+|---|---|
+| `/judge` | 온라인 저지 홈: 내 레벨·경험치, 최근 문제, 진행 중 대회 |
+| `/judge/problems`, `/judge/problems/[id]` | 문제 목록(번호·제목·난이도·정답자 수, 내 해결 여부), 상세(예제만 표시) + 제출 폼 |
+| `/judge/submissions`, `/judge/submissions/[id]` | 제출 현황(공개 뷰), 제출 상세(소스는 본인·관리자, 결과 자동 갱신) |
+| `/judge/ranking` | 경험치 랭킹(50명씩) |
+| `/judge/contests/**` | 대회 목록·상세·대회 문제·스코어보드 |
+| `/admin/judge` | 채점 서버 상태(하트비트, 대기 건수), 문제·대회 관리 메뉴 |
+
+### 12.4 기능 명세
+#### F-12 문제 열람
+- [ ] 문제 본문은 Markdown(`react-markdown` + `remark-gfm`, raw HTML 비활성)으로 렌더링
+- [ ] 비회원도 공개 문제 열람, 예제(`is_sample`)만 표시
+- [ ] 비공개(`is_public=false`) 문제는 관리자 또는 해당 대회 접근 권한자만
+
+#### F-13 제출·채점
+- [ ] 제출 폼: 코드 에디터(CodeMirror 6, Python 강조), 모바일에서도 입력 가능
+- [ ] 판정 규칙: 실행 시간 초과 → TLE, 종료 코드 137 → MLE, 0이 아닌 종료 코드 → RE(stderr 저장), 출력 불일치 → WA, 모두 통과 → AC. Python 문법 오류는 RE로 나온다
+- [ ] 출력 정규화: `\r\n → \n`, 줄 끝 공백 제거, 전체 trim. `time_ms`/`memory_kb`는 테스트케이스 중 최댓값
+- [ ] 결과 화면은 최종 상태가 될 때까지 1초마다 자동 갱신
+- [ ] 채점 엔진 오류는 `SYSTEM_ERROR` + "채점 서버 오류가 발생했습니다."
+
+#### F-14 관리자 문제 관리
+- [ ] 문제 CRUD, 테스트케이스 추가·삭제·예제 지정(1개 이상)
+- [ ] 대회에 포함된 문제는 삭제 불가
+- [ ] JSON 일괄 업로드(1~200개, 템플릿 다운로드, 오류는 "문제 N번 (경로): 메시지"로 최대 20개)
+- [ ] 권한 검사: UI + Server Action + RLS
+
+#### F-15 레벨·경험치·랭킹
+- [ ] 문제를 처음 맞혔을 때만 경험치: 난이도 1~5 → 10/20/40/70/100 XP
+- [ ] 레벨 기준표는 `site_settings.judge_level_thresholds`(관리자 수정 가능) `[미정]`
+- [ ] 레벨 배지: 헤더 사용자 메뉴, `/me`, 랭킹
+- [ ] 랭킹: XP 내림차순 → 해결 수 내림차순 → 먼저 달성한 순, 제출 0건 제외
+
+#### F-16 대회
+- [ ] ICPC 방식: 해결 수 내림차순 → 페널티(해결 분 + 오답 × 20분) 오름차순, 해결 후 제출 무시
+- [ ] COMPILE_ERROR·SYSTEM_ERROR는 오답에서 제외, 채점 중 제출은 "?" 표시
+- [ ] 비공개 대회는 참가자·관리자만(비참가자는 404), 대회 시간 밖 제출 거부
+- [ ] 진행 중 대회 제출은 제출 현황에서 숨기고 종료 후 공개
+- [ ] 스코어보드 계산은 `lib/judge/scoreboard.ts` 순수 함수 + 단위 테스트
+
+#### F-17 차시 문서 연동
+- [ ] `온라인 저지 문제 링크` 블록이 내부 문제(`/judge/problems/{id}`)로 연결(설정이 비면 기본값)
+- [ ] 로그인 회원에게는 블록에 문제 제목과 "해결함" 배지 표시
+
+### 12.5 하위 단계
+| 단계 | 내용 | 완료 기준 |
+|---|---|---|
+| **J0 문서·인프라** | SPEC 개정(D12, 12장), `worker/` docker-compose·런타임 설치 스크립트 | 로컬 Piston runtimes에 python 표시, Python 코드 실행 확인 |
+| **J1 문제 열람** | 문제·테스트케이스·제출 테이블과 RLS, 메뉴 내부 링크, `/judge`, 문제 목록·상세 | 비회원 열람, anon으로 히든 케이스 조회 시 0행 |
+| **J2 채점 워커** | claim/finish 함수, `judge_worker` 역할, 판정·Piston 모듈, 하트비트 | 판정·정규화 단위 테스트, Python AC/WA/RE/TLE/MLE 스모크 |
+| **J3 제출·결과** | 제출 폼, Server Action, 10초 제한, 결과 폴링, 제출 현황 | 대기→채점 중→결과 자동 갱신, 워커 중단 시 PENDING 유지 후 재개, 보호자 동의 대기 회원 제출 거부 테스트 |
+| **J4 관리자 문제 관리** | F-14, `/admin/judge` 서버 상태 | 일반 회원 UI·서버·RLS 모두 거부, 업로드 문제 채점 |
+| **J5 레벨·랭킹** | F-15 | 재정답 시 XP 불변, 레벨 경계값 단위 테스트 |
+| **J6 대회** | F-16 | 비공개·시간 외 제출 규칙, 스코어보드 단위 테스트 |
+| **J7 연동·마무리** | F-17, 개인정보처리방침(수집 항목: 제출 소스 코드·채점 기록)·약관 개정, E2E·axe, VPS 배포 절차 문서 | 390px 점검, lint/typecheck/test/E2E 통과 |

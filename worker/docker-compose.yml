@@ -1,0 +1,24 @@
+# 온라인 저지 채점 서버(SPEC 12.1)
+# - piston: 코드 실행 엔진. 포트는 127.0.0.1에만 묶는다(외부 공개 금지).
+# - worker: 채점 워커(J2에서 추가 예정). Supabase 큐에서 제출을 가져와 piston으로 채점한다.
+name: aibridge-judge
+
+services:
+  piston:
+    image: ghcr.io/engineer-man/piston
+    # 공식 이미지는 amd64 전용. Apple Silicon에서는 에뮬레이션으로 실행된다(느리지만 동작).
+    platform: linux/amd64
+    restart: unless-stopped
+    # Piston 샌드박스(isolate)가 cgroup·네임스페이스를 다루므로 privileged가 필요하다.
+    privileged: true
+    ports:
+      # 로컬 개발용. 운영(VPS)에서도 외부 인터페이스에는 열지 않는다.
+      - "127.0.0.1:2000:2000"
+    volumes:
+      # 설치한 언어 런타임을 컨테이너 재생성 후에도 유지한다.
+      - piston-packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+
+volumes:
+  piston-packages:
