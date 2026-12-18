@@ -143,3 +143,29 @@ export async function getProblemProgress(
     solvedByMe: new Set((mine.data ?? []).map((s) => s.problem_id)),
   };
 }
+
+/**
+ * 차시 문서의 저지 링크 블록에 붙일 문제 제목·내 해결 여부(F-17).
+ * 공개 문제만(일반 문제 화면과 같은 기준), 해결 여부는 로그인 회원 본인 것만(RLS).
+ */
+export async function getJudgeProblemInfo(
+  problemIds: number[],
+): Promise<Record<string, { title: string; solved: boolean }>> {
+  if (problemIds.length === 0) return {};
+  const supabase = await createClient();
+  const user = await getCurrentUser();
+  const [{ data: problems }, { data: solves }] = await Promise.all([
+    supabase.from("judge_problems").select("id, title").in("id", problemIds).eq("is_public", true),
+    user?.profile
+      ? supabase
+          .from("judge_solves")
+          .select("problem_id")
+          .eq("user_id", user.id)
+          .in("problem_id", problemIds)
+      : Promise.resolve({ data: [] as { problem_id: number }[] }),
+  ]);
+  const solved = new Set((solves ?? []).map((s) => s.problem_id));
+  return Object.fromEntries(
+    (problems ?? []).map((p) => [String(p.id), { title: p.title, solved: solved.has(p.id) }]),
+  );
+}

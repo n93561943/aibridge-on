@@ -108,4 +108,84 @@ J0·J2에서 Piston 3.1.1 응답을 실측해 정했다. 위에서부터 먼저 
 - Piston 한도(`PISTON_RUN_CPU_TIME`, `PISTON_RUN_TIMEOUT`, `PISTON_OUTPUT_MAX_SIZE`)는 compose에 있다. 문제 시간 제한 상한(DB check 10초)을 바꾸면 함께 고친다.
 - 언어를 추가할 때는 `install-runtimes.sh`의 `RUNTIMES`, `lib/judge/language.ts`, DB check(`judge_submissions.language`)를 함께 고친다.
 - 워커 이미지는 저장소 루트를 빌드 컨텍스트로 쓴다. `Dockerfile.dockerignore`가 필요한 파일만 허용하므로 `.env.local` 등은 이미지에 들어가지 않는다.
-- VPS 배포 절차(방화벽, 자동 재시작, 업데이트)는 J7에서 이 문서에 추가한다.
+- Piston 샌드박스 안에서는 바깥 네트워크에 접속할 수 없다(스모크 테스트 "외부 네트워크 접속 차단"으로 확인).
+
+## 4. VPS 배포
+
+채점 서버는 상태를 저장하지 않는다(결과는 모두 Supabase에). 서버가 죽어도 제출은 `PENDING`으로 남았다가 다시 켜지면 채점된다. 그래서 백업은 필요 없고, 새 서버에 같은 절차로 다시 만들면 된다.
+
+### 4.1 서버 고르기
+
+| 항목     | 권장                                                                                   |
+| -------- | -------------------------------------------------------------------------------------- |
+| CPU 구조 | **x86_64(amd64)**. Piston 이미지가 amd64 전용이다                                      |
+| 크기     | 2 vCPU · 4GB RAM · 디스크 25GB 이상(한 반 30명 정도가 동시에 제출해도 수 초 안에 채점) |
+| OS       | Ubuntu 24.04 LTS(cgroup v2, Docker 공식 지원)                                          |
+| 지역     | 서울(Supabase와 가까울수록 큐 응답이 빠르다)                                           |
+| 기타     | 이 서버에는 채점 서버만 둔다(`privileged` 컨테이너를 쓰므로)                           |
+
+업체는 아직 정하지 않았다(`[미정]`). 정하면 개인정보처리방침의 "처리 위탁"에 업체 이름을 적는다.
+
+### 4.2 처음 설치
+
+```bash
+# (1) 관리자 계정·SSH 키 로그인만 허용(비밀번호 로그인 끄기)
+adduser judge && usermod -aG sudo judge
+# ~/.ssh/authorized_keys에 공개 키를 넣은 뒤 /etc/ssh/sshd_config: PasswordAuthentication no, PermitRootLogin no
+sudo systemctl restart ssh
+
+# (2) 방화벽: 들어오는 연결은 SSH만. Piston(2000)은 열지 않는다(compose도 127.0.0.1에만 묶음)
+sudo ufw default deny incoming && sudo ufw default allow outgoing
+sudo ufw allow OpenSSH && sudo ufw enable
+
+# (3) 보안 업데이트 자동 설치
+sudo apt update && sudo apt install -y unattended-upgrades git
+sudo dpkg-reconfigure -plow unattended-upgrades
+
+# (4) Docker(공식 저장소). 부팅 시 자동 시작
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker judge && sudo systemctl enable --now docker
+# 다시 로그인해 docker 그룹 적용
+
+# (5) 코드 받기(공개 저장소가 아니면 배포 키 사용)
+git clone <저장소 주소> ~/aibridge-on && cd ~/aibridge-on
+```
+
+그다음 [1. DB 접속 준비](#1-db-접속-준비-처음-한-번)대로 `worker/certs/prod-ca-2021.crt`와 `worker/.env`를 만든다(`chmod 600 worker/.env`). 이 서버에는 `JUDGE_DATABASE_URL`(judge_worker 비밀번호)만 두고 Supabase service role 키·Anthropic 키는 두지 않는다.
+
+```bash
+docker compose -f worker/docker-compose.yml up -d --build
+./worker/install-runtimes.sh
+docker compose -f worker/docker-compose.yml logs -f worker   # worker_start → heartbeat가 보이면 정상
+```
+
+### 4.3 동작 확인
+
+1. 사이트 **관리자 → 온라인 저지 → 채점 서버**가 "채점 서버 정상", 마지막 신호가 30초 안쪽인지 본다.
+2. 공개 문제에 정답·오답 코드를 한 번씩 제출해 결과가 몇 초 안에 바뀌는지 본다.
+3. 서버에서 스모크 테스트(Piston만 쓰고 DB는 안 씀, 11개 모두 ✅여야 한다):
+   `docker compose -f worker/docker-compose.yml exec worker worker/node_modules/.bin/tsx worker/scripts/smoke.ts`
+
+### 4.4 업데이트
+
+```bash
+cd ~/aibridge-on && git pull
+docker compose -f worker/docker-compose.yml up -d --build worker
+```
+
+워커는 SIGTERM을 받으면 채점 중인 건을 마치고 멈춘다. 그사이 들어온 제출은 `PENDING`으로 기다렸다가 새 워커가 채점한다. 판정 로직(`lib/judge/verdict.ts` 등)이나 DB 함수가 바뀌는 배포는 **웹(Vercel)·DB 마이그레이션을 먼저**, 워커를 나중에 올린다.
+
+Piston 이미지 업데이트는 `docker compose -f worker/docker-compose.yml pull piston && docker compose -f worker/docker-compose.yml up -d piston` 후 스모크 테스트로 확인한다(런타임은 볼륨에 남는다).
+
+### 4.5 운영 점검
+
+| 증상                             | 확인할 것                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| 사이트에 "채점 서버 점검 중"     | `docker compose ... ps`, `logs worker`. `heartbeat_failed`면 DB 접속(비밀번호·CA·풀러 주소) |
+| 채점 대기가 줄지 않음            | 워커 로그의 `loop_error`, Piston 상태(`curl 127.0.0.1:2000/api/v2/runtimes`)                |
+| 채점 오류(SYSTEM_ERROR)가 늘어남 | 관리자 채점 서버 화면의 24시간 채점 오류 수, 워커 로그의 `detail`                           |
+| 디스크 부족                      | `docker system df`. 로그는 compose에서 서비스마다 30MB로 제한돼 있다                        |
+
+- **비밀번호 바꾸기**: SQL Editor에서 `alter role judge_worker with password '<새 값>';` → `worker/.env` 수정 → `up -d worker`.
+- **서버를 버릴 때**: 위처럼 비밀번호를 먼저 바꿔 옛 서버의 접속을 끊는다.
+- **채점 서버 두 대 이상**: 큐가 `FOR UPDATE SKIP LOCKED`라 그대로 늘릴 수 있다. 다만 `judge_worker` 역할의 동시 접속 한도가 3이므로 그보다 많이 띄우려면 마이그레이션으로 한도를 올린다.

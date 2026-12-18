@@ -60,17 +60,17 @@ export function SettingsForm({
         <Input
           id="onlineJudgeUrl"
           name="onlineJudgeUrl"
-          type="url"
           inputMode="url"
           defaultValue={onlineJudgeUrl}
-          placeholder="https://judge.example.com/problem/{id}"
+          placeholder="/judge/problems/{id}"
           aria-invalid={!!errors.onlineJudgeUrl || undefined}
           aria-describedby="onlineJudgeUrl-hint onlineJudgeUrl-error"
         />
         <p id="onlineJudgeUrl-hint" className="text-xs text-muted-foreground">
-          문제 번호가 들어갈 자리에 <code>{"{id}"}</code>를 넣습니다. 비우면 차시의 &lsquo;온라인
-          저지 문제&rsquo; 버튼이 &lsquo;준비 중&rsquo;으로 바뀝니다. 헤더의 온라인 저지 메뉴 주소는
-          메뉴 관리에서 따로 정합니다.
+          차시의 &lsquo;온라인 저지 문제&rsquo; 버튼이 여는 주소입니다. 비우면 사이트 안 온라인
+          저지(<code>/judge/problems/{"{id}"}</code>)로 연결되고, 로그인 회원에게 문제 제목과 해결
+          여부가 보입니다. 바깥 저지를 쓰려면 <code>{"{id}"}</code> 자리가 들어간 https 주소를
+          넣으세요. 헤더의 온라인 저지 메뉴 주소는 메뉴 관리에서 따로 정합니다.
         </p>
         <p id="onlineJudgeUrl-error" className="text-sm text-destructive empty:hidden">
           {errors.onlineJudgeUrl}

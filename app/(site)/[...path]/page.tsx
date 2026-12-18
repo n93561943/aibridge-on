@@ -20,6 +20,8 @@ import {
   listPublishedPosts,
   type PublicPost,
 } from "@/lib/posts/public";
+import { collectJudgeProblemIds } from "@/lib/judge/lesson-links";
+import { getJudgeProblemInfo } from "@/lib/judge/progress";
 import { getOnlineJudgeTemplate } from "@/lib/settings/queries";
 import { ogImageUrl } from "@/lib/site";
 
@@ -184,7 +186,10 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
     }
   }
   if (!post) notFound();
-  const discussion = await getDiscussionPageState(post, viewer);
+  const [discussion, judgeProblems] = await Promise.all([
+    getDiscussionPageState(post, viewer),
+    getJudgeProblemInfo(collectJudgeProblemIds(post.content, judgeUrlTemplate)),
+  ]);
 
   return (
     <PostView
@@ -193,6 +198,7 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
       post={post}
       lessons={lessons}
       judgeUrlTemplate={judgeUrlTemplate}
+      judgeProblems={judgeProblems}
       preview={previewInfo}
       editHref={viewer.isAdmin ? `/admin/posts/${post.id}` : null}
       discussion={discussion}

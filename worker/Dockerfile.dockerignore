@@ -3,6 +3,7 @@
 !worker/package.json
 !worker/package-lock.json
 !worker/src/
+!worker/scripts/
 worker/src/**/*.test.ts
 !lib/judge/language.ts
 !lib/judge/piston.ts

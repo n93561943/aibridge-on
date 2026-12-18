@@ -3,13 +3,14 @@
 import { createReactBlockSpec } from "@blocknote/react";
 import { CodeXmlIcon, ExternalLinkIcon } from "lucide-react";
 
-import { buildJudgeUrl, JUDGE_PROBLEM_ID } from "@/lib/settings/online-judge";
+import { JUDGE_PROBLEM_ID, resolveJudgeLink } from "@/lib/settings/online-judge";
 
 import { useEditorSettings } from "../editor-context";
 
 /**
  * 온라인 저지 문제 링크: 문제 번호만 저장하고, 주소는 site_settings의 형식으로 만든다.
- * 형식이 설정되지 않았으면 "준비 중" 비활성 버튼으로 보인다(결정 3).
+ * 형식이 비어 있으면 사이트 안 문제(/judge/problems/{id})로 연결한다(D12, F-17).
+ * 편집 화면에서는 작성 중인 글을 떠나지 않도록 사이트 안 링크도 새 탭으로 연다.
  */
 export const judgeLinkBlock = createReactBlockSpec(
   {
@@ -24,7 +25,8 @@ export const judgeLinkBlock = createReactBlockSpec(
     render: function JudgeLink({ block, editor }) {
       const { judgeUrlTemplate } = useEditorSettings();
       const { problemId, label } = block.props;
-      const url = buildJudgeUrl(judgeUrlTemplate, problemId);
+      const link = resolveJudgeLink(judgeUrlTemplate, problemId);
+      const url = link?.href ?? null;
       const text = label || (problemId ? `${problemId}번 문제 풀기` : "문제 풀기");
 
       return (
@@ -37,7 +39,7 @@ export const judgeLinkBlock = createReactBlockSpec(
                   className="h-8 w-28 rounded-md border px-2"
                   defaultValue={problemId}
                   maxLength={20}
-                  placeholder="예: 1001"
+                  placeholder="예: 1000"
                   onBlur={(e) => {
                     const value = e.target.value.trim();
                     if (value === problemId) return;
@@ -85,10 +87,16 @@ export const judgeLinkBlock = createReactBlockSpec(
               {text} (준비 중)
             </span>
           )}
-          {editor.isEditable && !judgeUrlTemplate && (
+          {editor.isEditable && link?.internal && (
             <p className="text-xs text-muted-foreground">
-              온라인 저지 주소가 아직 설정되지 않아 버튼이 비활성으로 보입니다. 주소를 설정하면 바로
-              활성화됩니다.
+              사이트 온라인 저지의 {problemId}번 문제로 연결됩니다. 로그인한 회원에게는 문제 제목과
+              해결 여부가 함께 보입니다.
+            </p>
+          )}
+          {editor.isEditable && problemId && !link && (
+            <p className="text-xs text-muted-foreground">
+              사이트 온라인 저지 문제 번호는 숫자입니다. 바깥 저지를 쓰려면 관리자 설정에서 주소
+              형식을 정하세요.
             </p>
           )}
         </div>

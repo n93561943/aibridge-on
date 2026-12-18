@@ -1,4 +1,5 @@
 import {
+  CircleCheck,
   CodeXmlIcon,
   ExternalLinkIcon,
   FileIcon,
@@ -10,15 +11,19 @@ import {
 
 import type { Block } from "@/lib/posts/content";
 import { parseYouTubeId } from "@/lib/posts/content";
-import { buildJudgeUrl } from "@/lib/settings/online-judge";
+import { resolveJudgeLink } from "@/lib/settings/online-judge";
 import { cn } from "@/lib/utils";
 
 import { CodeBlock } from "./code-block";
 import { alignClass, colorStyle } from "./colors";
 import { Inline, inlinePlainText } from "./inline";
 
+/** 사이트 안 저지 문제 정보(문제 번호 문자열 → 제목·내 해결 여부). 볼 수 없는 문제는 빠져 있다. */
+export type JudgeProblemInfo = Record<string, { title: string; solved: boolean }>;
+
 type Ctx = {
   judgeUrlTemplate: string | null;
+  judgeProblems?: JudgeProblemInfo;
   imageUrlPrefix?: string;
   renderAiDiscussion?: (blockId: string) => React.ReactNode;
 };
@@ -35,9 +40,12 @@ export function PostContent({
   judgeUrlTemplate,
   imageUrlPrefix,
   renderAiDiscussion,
+  judgeProblems,
 }: {
   blocks: Block[];
   judgeUrlTemplate: string | null;
+  /** 사이트 안 저지 문제의 제목·해결 여부(F-17). 서버가 미리 읽어 넘긴다. */
+  judgeProblems?: JudgeProblemInfo;
   /** 주면 이 주소로 시작하는 이미지만 그린다(게시판: 사이트 Storage 업로드만, 외부 이미지 차단) */
   imageUrlPrefix?: string;
   /** AI 토론 주제 블록(F-09)을 그리는 함수. 없으면(게시판 등) 그리지 않는다. */
@@ -45,7 +53,10 @@ export function PostContent({
 }) {
   return (
     <div className="post-content text-base leading-relaxed break-keep">
-      <Blocks blocks={blocks} ctx={{ judgeUrlTemplate, imageUrlPrefix, renderAiDiscussion }} />
+      <Blocks
+        blocks={blocks}
+        ctx={{ judgeUrlTemplate, judgeProblems, imageUrlPrefix, renderAiDiscussion }}
+      />
     </div>
   );
 }
@@ -336,21 +347,13 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
       const problemId = typeof p.problemId === "string" ? p.problemId : "";
       if (!problemId) return null;
       const label = (typeof p.label === "string" && p.label) || `${problemId}번 문제 풀기`;
-      const url = buildJudgeUrl(ctx.judgeUrlTemplate, problemId);
+      const link = resolveJudgeLink(ctx.judgeUrlTemplate, problemId);
+      const info = link?.internal ? ctx.judgeProblems?.[problemId] : undefined;
+      const buttonClass =
+        "inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90";
       return (
-        <p className="my-4">
-          {url ? (
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              <CodeXmlIcon className="size-4" aria-hidden />
-              {label}
-              <ExternalLinkIcon className="size-3.5" aria-label="새 탭" />
-            </a>
-          ) : (
+        <div className="my-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {!link ? (
             <span
               aria-disabled="true"
               className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-muted px-4 py-2 text-sm font-medium text-muted-foreground"
@@ -358,8 +361,31 @@ function BlockView({ block, ctx }: { block: Block; ctx: Ctx }) {
               <CodeXmlIcon className="size-4" aria-hidden />
               {label} (준비 중)
             </span>
+          ) : link.internal ? (
+            // 사이트 안 문제: 같은 탭. a 태그로 그려 서버 렌더링만으로 동작한다.
+            <a href={link.href} className={buttonClass}>
+              <CodeXmlIcon className="size-4" aria-hidden />
+              {label}
+            </a>
+          ) : (
+            <a href={link.href} target="_blank" rel="noopener noreferrer" className={buttonClass}>
+              <CodeXmlIcon className="size-4" aria-hidden />
+              {label}
+              <ExternalLinkIcon className="size-3.5" aria-label="새 탭" />
+            </a>
           )}
-        </p>
+          {info && (
+            <span className="text-sm text-muted-foreground">
+              {problemId}번 {info.title}
+            </span>
+          )}
+          {info?.solved && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+              <CircleCheck className="size-3.5" aria-hidden />
+              해결함
+            </span>
+          )}
+        </div>
       );
     }
 

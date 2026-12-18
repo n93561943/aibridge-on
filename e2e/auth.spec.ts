@@ -167,6 +167,9 @@ test.describe("로그인 후 가입", () => {
     await expect(
       page.getByRole("heading", { name: "만 14세 미만 회원 가입 보호자 동의" }),
     ).toBeVisible();
+    // 보호자가 동의 전에 온라인 저지 수집 항목(소스 코드)과 공개 범위를 볼 수 있어야 한다
+    await expect(page.getByText("자녀가 제출한 소스 코드", { exact: false })).toBeVisible();
+    await expect(page.getByText("소스 코드는 본인과 관리자만 봄", { exact: false })).toBeVisible();
     await page.getByRole("button", { name: "동의합니다" }).click();
     await expect(page.getByText("동의 항목을 확인하고 체크해 주세요.")).toBeVisible();
     await page.getByLabel("법정대리인(보호자)으로서", { exact: false }).check();

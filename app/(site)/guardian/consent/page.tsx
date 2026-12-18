@@ -64,12 +64,17 @@ export default async function GuardianConsentPage({
           <dl className="grid gap-2 rounded-lg border p-4">
             <div>
               <dt className="font-medium">수집 항목</dt>
-              <dd className="text-muted-foreground">자녀의 이메일, 닉네임 / 보호자 이메일</dd>
+              <dd className="text-muted-foreground">
+                자녀의 이메일, 닉네임 / 보호자 이메일 / 온라인 저지를 쓰면 자녀가 제출한 소스
+                코드·채점 결과·해결 기록
+              </dd>
             </div>
             <div>
               <dt className="font-medium">이용 목적</dt>
               <dd className="text-muted-foreground">
-                회원 식별·로그인, 게시판 활동(댓글·추천·글쓰기) 표시, 법정대리인 동의 확인
+                회원 식별·로그인, 게시판 활동(댓글·추천·글쓰기) 표시, 법정대리인 동의 확인, 온라인
+                저지 코드 채점과 랭킹(닉네임과 채점 결과는 다른 사람에게도 보이고, 소스 코드는
+                본인과 관리자만 봄)
               </dd>
             </div>
             <div>

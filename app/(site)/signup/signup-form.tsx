@@ -182,9 +182,12 @@ export function SignupForm({ email, next }: { email: string; next: string }) {
         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
           <li>
             수집 항목: 이메일, 닉네임 / 교사 신청 시 소속 학교·직급·과목 / 만 14세 미만은 보호자
-            이메일
+            이메일 / 온라인 저지를 쓰면 제출한 소스 코드·채점 결과·해결 기록
           </li>
-          <li>이용 목적: 회원 식별·로그인, 게시판 활동 표시, 교사 자격 확인, 보호자 동의 확인</li>
+          <li>
+            이용 목적: 회원 식별·로그인, 게시판 활동 표시, 교사 자격 확인, 보호자 동의 확인, 코드
+            채점과 랭킹(닉네임과 결과는 다른 사람에게도 보임, 코드는 본인만)
+          </li>
           <li>보유 기간: 회원 탈퇴 시까지(탈퇴하면 즉시 삭제)</li>
         </ul>
         <p className="text-muted-foreground">

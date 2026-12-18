@@ -23,10 +23,14 @@ const settingsSchema = z.object({
     .string()
     .trim()
     .max(300, "주소가 너무 깁니다.")
-    .refine((v) => v === "" || (/^https?:\/\/\S+$/.test(v) && v.includes("{id}")), {
-      message:
-        "http(s)로 시작하고 문제 번호 자리 {id}가 들어간 주소를 입력해 주세요. 예: https://judge.example.com/problem/{id}",
-    }),
+    .refine(
+      (v) =>
+        v === "" || ((/^https?:\/\/\S+$/.test(v) || /^\/(?!\/)\S*$/.test(v)) && v.includes("{id}")),
+      {
+        message:
+          "문제 번호 자리 {id}가 들어간 주소를 입력해 주세요. 예: /judge/problems/{id} 또는 https://judge.example.com/problem/{id}",
+      },
+    ),
   boardUploadLimit: z.coerce
     .number({ error: "0~1000 사이 정수를 입력해 주세요." })
     .int("0~1000 사이 정수를 입력해 주세요.")

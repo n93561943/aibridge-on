@@ -65,6 +65,14 @@ const cases: Case[] = [
     expected: "MEMORY_LIMIT_EXCEEDED",
   },
   {
+    // 샌드박스가 바깥 네트워크를 막는지(접속되면 3을 찍어 정답이 되므로 실패로 드러난다)
+    name: "외부 네트워크 접속 차단",
+    source:
+      "import socket\ninput()\nsocket.create_connection(('1.1.1.1', 80), timeout=3)\nprint(3)",
+    expected: "RUNTIME_ERROR",
+    check: (m) => Boolean(m?.includes("OSError")),
+  },
+  {
     name: "출력 초과 → WA",
     source: "import sys\nsys.stdout.write('x' * (3 * 1024 * 1024))",
     expected: "WRONG_ANSWER",

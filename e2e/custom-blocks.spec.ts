@@ -125,7 +125,7 @@ test.describe("커스텀 블록(교사 전용 박스·온라인 저지)", () => 
     expect(data!.content_text).toBe("토론할 본문");
   });
 
-  test("온라인 저지 문제 링크: 주소 미설정이면 준비 중, 설정하면 활성화", async ({
+  test("온라인 저지 문제 링크: 주소 미설정이면 사이트 안 문제, 설정하면 바깥 저지", async ({
     page,
     isMobile,
   }) => {
@@ -137,7 +137,17 @@ test.describe("커스텀 블록(교사 전용 박스·온라인 저지)", () => 
     const problem = page.getByLabel("문제 번호");
     await problem.fill("1001");
     await problem.blur();
-    await expect(page.getByText("1001번 문제 풀기 (준비 중)")).toBeVisible();
+    await expect(page.getByRole("link", { name: /1001번 문제 풀기/ })).toHaveAttribute(
+      "href",
+      "/judge/problems/1001",
+    );
+    await expect(page.getByText("사이트 온라인 저지의 1001번 문제로 연결됩니다")).toBeVisible();
+    // 숫자가 아닌 번호는 사이트 안 문제가 될 수 없어 준비 중으로 보인다
+    await problem.fill("A-1");
+    await problem.blur();
+    await expect(page.getByText("A-1번 문제 풀기 (준비 중)")).toBeVisible();
+    await problem.fill("1001");
+    await problem.blur();
     await waitSaved(page);
 
     const db = adminClient();
@@ -177,9 +187,14 @@ test.describe("커스텀 블록(교사 전용 박스·온라인 저지)", () => 
       await deleteTestUser(student.id);
     }
 
-    // 형식이 틀린 온라인 저지 주소는 DB가 거부한다({id} 없음, javascript:)
+    // 형식이 틀린 온라인 저지 주소는 DB가 거부한다({id} 없음, javascript:, //로 시작하는 바깥 주소)
     const db = adminClient();
-    for (const value of ["https://judge.example.com/problem/", "javascript:alert('{id}')"]) {
+    for (const value of [
+      "https://judge.example.com/problem/",
+      "javascript:alert('{id}')",
+      "//evil.example.com/{id}",
+      "/judge/problems/",
+    ]) {
       const { error } = await db.from("site_settings").insert({ key: `${SETTING}`, value });
       expect(error, value).not.toBeNull();
     }

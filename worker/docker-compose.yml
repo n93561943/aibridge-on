@@ -4,12 +4,20 @@
 # Piston만 띄울 때: docker compose -f worker/docker-compose.yml up -d piston
 name: aibridge-judge
 
+# 컨테이너 로그가 디스크를 채우지 않게 크기를 제한한다(서비스마다 10MB × 3개).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   piston:
     image: ghcr.io/engineer-man/piston
     # 공식 이미지는 amd64 전용. Apple Silicon에서는 에뮬레이션으로 실행된다(느리지만 동작).
     platform: linux/amd64
     restart: unless-stopped
+    logging: *default-logging
     # Piston 샌드박스(isolate)가 cgroup·네임스페이스를 다루므로 privileged가 필요하다.
     privileged: true
     ports:
@@ -32,6 +40,7 @@ services:
       context: ..
       dockerfile: worker/Dockerfile
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       - piston
     # JUDGE_DATABASE_URL 등. worker/.env는 커밋하지 않는다(.gitignore의 .env*).

@@ -1,7 +1,7 @@
 import { ChevronLeftIcon, ChevronRightIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 
-import { PostContent } from "@/components/content/post-content";
+import { type JudgeProblemInfo, PostContent } from "@/components/content/post-content";
 import type { DiscussionPageState } from "@/lib/ai/discussion-view";
 import type { MenuNode } from "@/lib/menus/tree";
 import { postPath } from "@/lib/menus/tree";
@@ -22,6 +22,7 @@ export function PostView({
   post,
   lessons,
   judgeUrlTemplate,
+  judgeProblems,
   preview,
   editHref,
   discussion,
@@ -31,6 +32,8 @@ export function PostView({
   post: PublicPost;
   lessons: PublicPostSummary[];
   judgeUrlTemplate: string | null;
+  /** 본문 저지 링크 블록의 문제 제목·내 해결 여부(F-17) */
+  judgeProblems?: JudgeProblemInfo;
   preview: { status: "draft" | "published" } | null;
   editHref: string | null;
   /** 본문에 AI 토론 주제 블록이 있을 때 블록별 상태 */
@@ -131,6 +134,7 @@ export function PostView({
           <PostContent
             blocks={post.content}
             judgeUrlTemplate={judgeUrlTemplate}
+            judgeProblems={judgeProblems}
             renderAiDiscussion={
               discussion
                 ? (blockId) => {

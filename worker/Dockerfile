@@ -10,6 +10,8 @@ RUN cd worker && npm ci --omit=dev && npm cache clean --force
 
 COPY lib/judge/language.ts lib/judge/piston.ts lib/judge/verdict.ts lib/judge/
 COPY worker/src worker/src
+# 배포 후 확인용 스모크 테스트(Piston만 쓰고 DB는 안 씀)
+COPY worker/scripts worker/scripts
 
 ENV NODE_ENV=production
 USER node

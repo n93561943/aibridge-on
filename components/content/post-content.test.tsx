@@ -133,21 +133,47 @@ describe("PostContent", () => {
     );
   });
 
-  it("온라인 저지 버튼: 주소 형식이 없으면 준비 중, 있으면 링크", () => {
+  it("온라인 저지 버튼: 설정이 없으면 사이트 안 문제(같은 탭), 바깥 형식이면 새 탭", () => {
     const judge = block("judgeLink", {
       props: { problemId: "1001", label: "" },
       content: undefined,
     });
     const { unmount } = renderBlocks([judge]);
-    expect(screen.getByText("1001번 문제 풀기 (준비 중)")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
+    const internal = screen.getByRole("link", { name: /1001번 문제 풀기/ });
+    expect(internal).toHaveAttribute("href", "/judge/problems/1001");
+    expect(internal).not.toHaveAttribute("target");
     unmount();
 
-    renderBlocks([judge], "https://judge.example.com/problem/{id}");
-    expect(screen.getByRole("link", { name: /1001번 문제 풀기/ })).toHaveAttribute(
-      "href",
-      "https://judge.example.com/problem/1001",
+    const { unmount: unmount2 } = renderBlocks([judge], "https://judge.example.com/problem/{id}");
+    const external = screen.getByRole("link", { name: /1001번 문제 풀기/ });
+    expect(external).toHaveAttribute("href", "https://judge.example.com/problem/1001");
+    expect(external).toHaveAttribute("target", "_blank");
+    unmount2();
+
+    // 사이트 안 연결인데 숫자가 아닌 번호 → 준비 중
+    renderBlocks([
+      block("judgeLink", { props: { problemId: "A-1", label: "" }, content: undefined }),
+    ]);
+    expect(screen.getByText("A-1번 문제 풀기 (준비 중)")).toBeInTheDocument();
+  });
+
+  it("온라인 저지 버튼: 문제 제목과 해결함 배지(서버가 넘긴 정보)", () => {
+    render(
+      <PostContent
+        blocks={[
+          block("judgeLink", { props: { problemId: "1001", label: "" }, content: undefined }),
+          block("judgeLink", { props: { problemId: "1002", label: "" }, content: undefined }),
+        ]}
+        judgeUrlTemplate={null}
+        judgeProblems={{
+          "1001": { title: "A+B", solved: true },
+          "1002": { title: "A-B", solved: false },
+        }}
+      />,
     );
+    expect(screen.getByText("1001번 A+B")).toBeInTheDocument();
+    expect(screen.getByText("1002번 A-B")).toBeInTheDocument();
+    expect(screen.getAllByText("해결함")).toHaveLength(1);
   });
 
   it("표: 머리글 행은 th로", () => {
