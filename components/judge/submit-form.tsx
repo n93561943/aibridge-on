@@ -8,10 +8,13 @@ import { useUnsavedChangesWarning } from "@/components/editor/use-unsaved-change
 import { Button } from "@/components/ui/button";
 import { byteLength, formatCodeBytes, sourceCodeError } from "@/lib/judge/status";
 
-import { submitSolution } from "../../actions";
+import { submitSolution } from "@/app/(site)/judge/actions";
 
-/** 코드 제출 폼(F-13). 제출하면 결과 화면으로 이동해 채점 결과를 자동으로 갱신한다. */
-export function SubmitForm({ problemId }: { problemId: number }) {
+/**
+ * 코드 제출 폼(F-13). 제출하면 결과 화면으로 이동해 채점 결과를 자동으로 갱신한다.
+ * contestId가 있으면 대회 제출(F-16: 대회 시간 안·대회 문제·접근 권한은 서버·DB가 다시 검사).
+ */
+export function SubmitForm({ problemId, contestId }: { problemId: number; contestId?: number }) {
   const router = useRouter();
   const labelId = useId();
   const hintId = useId();
@@ -31,7 +34,12 @@ export function SubmitForm({ problemId }: { problemId: number }) {
     }
     setError(null);
     startTransition(async () => {
-      const result = await submitSolution({ problemId, language: "python", sourceCode: code });
+      const result = await submitSolution({
+        problemId,
+        contestId,
+        language: "python",
+        sourceCode: code,
+      });
       if (!result.ok) {
         setError(result.message);
         return;

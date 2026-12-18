@@ -137,11 +137,13 @@ export default async function SubmissionsPage({
                   </td>
                   <td className="max-w-48 truncate px-3 py-2">
                     <Link
-                      href={`/judge/problems/${row.problemId}`}
+                      href={row.problemHref}
                       className="underline-offset-4 hover:underline"
                       title={row.problemTitle}
                     >
-                      <span className="font-mono text-muted-foreground">{row.problemId}</span>{" "}
+                      <span className="font-mono text-muted-foreground">
+                        {row.contestId ? `대회 ${row.contestLabel ?? ""}`.trim() : row.problemId}
+                      </span>{" "}
                       {row.problemTitle}
                     </Link>
                   </td>

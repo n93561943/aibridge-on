@@ -277,6 +277,126 @@ export type Database = {
           },
         ]
       }
+      judge_contest_participants: {
+        Row: {
+          added_at: string
+          contest_id: number
+          user_id: string
+        }
+        Insert: {
+          added_at?: string
+          contest_id: number
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          contest_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_contest_participants_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "judge_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_contest_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      judge_contest_problems: {
+        Row: {
+          contest_id: number
+          label: string
+          problem_id: number
+          sort_order: number
+        }
+        Insert: {
+          contest_id: number
+          label: string
+          problem_id: number
+          sort_order?: number
+        }
+        Update: {
+          contest_id?: number
+          label?: string
+          problem_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_contest_problems_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "judge_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_contest_problems_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problem_stats"
+            referencedColumns: ["problem_id"]
+          },
+          {
+            foreignKeyName: "judge_contest_problems_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      judge_contests: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          end_at: string
+          id: number
+          is_public: boolean
+          start_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          end_at: string
+          id?: never
+          is_public?: boolean
+          start_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          end_at?: string
+          id?: never
+          is_public?: boolean
+          start_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "judge_contests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       judge_problems: {
         Row: {
           created_at: string
@@ -440,6 +560,20 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "judge_submissions_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "judge_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_submissions_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problem_stats"
+            referencedColumns: ["problem_id"]
+          },
           {
             foreignKeyName: "judge_submissions_problem_id_fkey"
             columns: ["problem_id"]
@@ -972,6 +1106,7 @@ export type Database = {
       judge_submissions_public: {
         Row: {
           code_bytes: number | null
+          contest_id: number | null
           created_at: string | null
           id: string | null
           is_mine: boolean | null
@@ -985,6 +1120,20 @@ export type Database = {
           time_ms: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "judge_submissions_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "judge_contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_submissions_problem_id_fkey"
+            columns: ["problem_id"]
+            isOneToOne: false
+            referencedRelation: "judge_problem_stats"
+            referencedColumns: ["problem_id"]
+          },
           {
             foreignKeyName: "judge_submissions_problem_id_fkey"
             columns: ["problem_id"]
@@ -1130,6 +1279,29 @@ export type Database = {
         Returns: number
       }
       judge_claim_next: { Args: never; Returns: Json }
+      judge_can_access_contest: {
+        Args: { p_contest_id: number }
+        Returns: boolean
+      }
+      judge_can_submit_contest: {
+        Args: { p_contest_id: number; p_problem_id: number }
+        Returns: boolean
+      }
+      judge_can_view_contest_problems: {
+        Args: { p_contest_id: number }
+        Returns: boolean
+      }
+      judge_contest_scoreboard: {
+        Args: { p_contest_id: number }
+        Returns: {
+          is_mine: boolean
+          label: string
+          nickname: string
+          status: string
+          submitted_at: string
+          user_key: string
+        }[]
+      }
       judge_finish: {
         Args: {
           p_error_message: string
@@ -1142,6 +1314,14 @@ export type Database = {
       }
       judge_heartbeat: { Args: { p_version: string }; Returns: undefined }
       judge_requeue_stale: { Args: { p_minutes?: number }; Returns: number }
+      judge_is_contest_participant: {
+        Args: { p_contest_id: number }
+        Returns: boolean
+      }
+      judge_problem_visible_via_contest: {
+        Args: { p_problem_id: number }
+        Returns: boolean
+      }
       judge_xp_for_difficulty: {
         Args: { p_difficulty: number }
         Returns: number

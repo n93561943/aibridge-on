@@ -26,6 +26,12 @@ export type SubmissionRow = {
   codeBytes: number;
   createdAt: string;
   isMine: boolean;
+  /** 대회 제출이면 대회 번호 */
+  contestId: number | null;
+  /** 문제로 가는 링크(대회 제출이면 대회 문제 화면) */
+  problemHref: string;
+  /** 대회 제출이면 "대회 문제 라벨"(예: B) */
+  contestLabel: string | null;
 };
 
 export type SubmissionDetail = SubmissionRow & {
@@ -51,6 +57,50 @@ export async function getWorkerStatus(): Promise<WorkerStatus> {
   return { online: isWorkerOnline(lastSeenAt), lastSeenAt };
 }
 
+/**
+ * 대회 제출의 문제 링크: (대회, 문제) → 라벨. 볼 수 없는 대회면(RLS) 대회 화면으로.
+ * 일반 제출은 일반 문제 화면으로.
+ */
+async function resolveProblemLinks(
+  items: { contestId: number | null; problemId: number }[],
+): Promise<Map<string, { href: string; label: string | null }>> {
+  const result = new Map<string, { href: string; label: string | null }>();
+  const contestIds = [...new Set(items.flatMap((i) => (i.contestId ? [i.contestId] : [])))];
+  let labels: { contest_id: number; problem_id: number; label: string }[] = [];
+  if (contestIds.length) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("judge_contest_problems")
+      .select("contest_id, problem_id, label")
+      .in("contest_id", contestIds);
+    labels = data ?? [];
+  }
+  for (const { contestId, problemId } of items) {
+    const key = `${contestId ?? ""}:${problemId}`;
+    if (!contestId) {
+      result.set(key, { href: `/judge/problems/${problemId}`, label: null });
+      continue;
+    }
+    const found = labels.find((l) => l.contest_id === contestId && l.problem_id === problemId);
+    result.set(key, {
+      href: found
+        ? `/judge/contests/${contestId}/problems/${found.label}`
+        : `/judge/contests/${contestId}`,
+      label: found?.label ?? null,
+    });
+  }
+  return result;
+}
+
+function linkFor(
+  links: Map<string, { href: string; label: string | null }>,
+  contestId: number | null,
+  problemId: number,
+) {
+  const link = links.get(`${contestId ?? ""}:${problemId}`)!;
+  return { contestId, problemHref: link.href, contestLabel: link.label };
+}
+
 type ListFilter = { page: number; problemId?: number | null; mine?: boolean };
 
 /** 제출 현황(최신순). 다음 쪽이 있는지는 한 건 더 읽어서 안다. */
@@ -64,7 +114,7 @@ export async function listSubmissions({
   let query = supabase
     .from("judge_submissions_public")
     .select(
-      "id, problem_id, problem_title, nickname, status, time_ms, memory_kb, code_bytes, created_at, is_mine",
+      "id, problem_id, problem_title, nickname, status, time_ms, memory_kb, code_bytes, created_at, is_mine, contest_id",
     );
   if (problemId) query = query.eq("problem_id", problemId);
   if (mine) query = query.eq("is_mine", true);
@@ -74,6 +124,9 @@ export async function listSubmissions({
     .range(from, from + SUBMISSIONS_PAGE_SIZE);
   if (error) throw new Error(`제출 현황을 불러오지 못했습니다: ${error.message}`);
 
+  const links = await resolveProblemLinks(
+    (data ?? []).map((r) => ({ contestId: r.contest_id, problemId: r.problem_id! })),
+  );
   const rows = (data ?? []).map((r) => ({
     id: r.id!,
     problemId: r.problem_id!,
@@ -85,6 +138,7 @@ export async function listSubmissions({
     codeBytes: r.code_bytes ?? 0,
     createdAt: r.created_at!,
     isMine: r.is_mine === true,
+    ...linkFor(links, r.contest_id, r.problem_id!),
   }));
   return {
     rows: rows.slice(0, SUBMISSIONS_PAGE_SIZE),
@@ -103,14 +157,14 @@ export async function getSubmission(id: string): Promise<SubmissionDetail | null
     supabase
       .from("judge_submissions")
       .select(
-        "id, user_id, problem_id, status, time_ms, memory_kb, source_code, error_message, created_at, judged_at",
+        "id, user_id, problem_id, contest_id, status, time_ms, memory_kb, source_code, error_message, created_at, judged_at",
       )
       .eq("id", id)
       .maybeSingle(),
     supabase
       .from("judge_submissions_public")
       .select(
-        "id, problem_id, problem_title, nickname, status, time_ms, memory_kb, code_bytes, created_at, judged_at, is_mine",
+        "id, problem_id, problem_title, nickname, status, time_ms, memory_kb, code_bytes, created_at, judged_at, is_mine, contest_id",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -130,6 +184,9 @@ export async function getSubmission(id: string): Promise<SubmissionDetail | null
     const {
       data: { user },
     } = await supabase.auth.getUser();
+    const links = await resolveProblemLinks([
+      { contestId: own.contest_id, problemId: own.problem_id },
+    ]);
     return {
       id: own.id,
       problemId: own.problem_id,
@@ -142,6 +199,7 @@ export async function getSubmission(id: string): Promise<SubmissionDetail | null
       createdAt: own.created_at,
       judgedAt: own.judged_at,
       isMine: own.user_id === user?.id,
+      ...linkFor(links, own.contest_id, own.problem_id),
       sourceCode: own.source_code,
       errorMessage: own.error_message,
       canViewSource: true,
@@ -149,6 +207,9 @@ export async function getSubmission(id: string): Promise<SubmissionDetail | null
   }
 
   if (pub) {
+    const links = await resolveProblemLinks([
+      { contestId: pub.contest_id, problemId: pub.problem_id! },
+    ]);
     return {
       id: pub.id!,
       problemId: pub.problem_id!,
@@ -161,6 +222,7 @@ export async function getSubmission(id: string): Promise<SubmissionDetail | null
       createdAt: pub.created_at!,
       judgedAt: pub.judged_at,
       isMine: pub.is_mine === true,
+      ...linkFor(links, pub.contest_id, pub.problem_id!),
       sourceCode: null,
       errorMessage: null,
       canViewSource: false,

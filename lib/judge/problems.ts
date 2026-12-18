@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { toUserRole } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
 
 import { PROBLEMS_PAGE_SIZE } from "./constants";
@@ -27,15 +29,21 @@ export type ProblemDetail = ProblemSummary & {
   samples: ProblemSample[];
 };
 
-/** 문제 목록(번호순). 관리자에게는 비공개 문제도 RLS로 함께 보인다. */
+/**
+ * 문제 목록(번호순). 관리자에게는 비공개 문제도 함께 보인다.
+ * 시작된 대회의 비공개 문제는 RLS상 참가자도 읽을 수 있지만(대회 화면용), 목록에는 공개 문제만 싣는다.
+ */
 export async function listProblems(
   page: number,
 ): Promise<{ problems: ProblemSummary[]; total: number }> {
-  const supabase = await createClient();
+  const [supabase, user] = await Promise.all([createClient(), getCurrentUser()]);
+  const isAdmin = toUserRole(user?.profile?.role) === "admin";
   const from = (page - 1) * PROBLEMS_PAGE_SIZE;
-  const { data, count, error } = await supabase
+  let query = supabase
     .from("judge_problems")
-    .select("id, title, difficulty, is_public", { count: "exact" })
+    .select("id, title, difficulty, is_public", { count: "exact" });
+  if (!isAdmin) query = query.eq("is_public", true);
+  const { data, count, error } = await query
     .order("id", { ascending: true })
     .range(from, from + PROBLEMS_PAGE_SIZE - 1);
   if (error) throw new Error(`문제 목록을 불러오지 못했습니다: ${error.message}`);

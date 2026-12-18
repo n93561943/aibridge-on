@@ -39,10 +39,12 @@ export default async function SubmissionPage({ params }: Props) {
           <h1 className="text-2xl font-bold break-keep sm:text-3xl">제출 결과</h1>
           <p className="text-sm text-muted-foreground">
             <Link
-              href={`/judge/problems/${submission.problemId}`}
+              href={submission.problemHref}
               className="font-medium text-foreground underline-offset-4 hover:underline"
             >
-              {submission.problemId}번 {submission.problemTitle}
+              {submission.contestLabel
+                ? `대회 ${submission.contestLabel}. ${submission.problemTitle}`
+                : `${submission.problemId}번 ${submission.problemTitle}`}
             </Link>
             {submission.nickname && <> · {submission.nickname}</>}
           </p>
@@ -94,7 +96,7 @@ export default async function SubmissionPage({ params }: Props) {
 
       <div className="flex flex-wrap gap-2">
         <Link
-          href={`/judge/problems/${submission.problemId}`}
+          href={submission.problemHref}
           className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
         >
           문제로 돌아가기

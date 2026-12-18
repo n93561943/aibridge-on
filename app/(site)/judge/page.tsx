@@ -1,20 +1,23 @@
 import Link from "next/link";
 
+import { ContestList } from "@/components/judge/contest-list";
 import { LevelCard } from "@/components/judge/level-card";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { listActiveContests } from "@/lib/judge/contests";
 import { listRecentProblems } from "@/lib/judge/problems";
 import { getMyJudgeStats, getMyRank, getProblemProgress } from "@/lib/judge/progress";
 
 import { ProblemList } from "./problem-list";
 
-/** 온라인 저지 홈: 내 레벨·경험치, 최근 문제. 진행 중 대회는 J6에서 추가한다. */
+/** 온라인 저지 홈: 내 레벨·경험치, 진행 중·예정 대회, 최근 문제 */
 export default async function JudgeHomePage() {
-  const [recent, user, stats, myRank] = await Promise.all([
+  const [recent, user, stats, myRank, contests] = await Promise.all([
     listRecentProblems(5),
     getCurrentUser(),
     getMyJudgeStats(),
     getMyRank(),
+    listActiveContests(3),
   ]);
   const { solvers, solvedByMe } = await getProblemProgress(recent.map((p) => p.id));
 
@@ -60,6 +63,23 @@ export default async function JudgeHomePage() {
           </p>
         )}
       </section>
+
+      {contests.length > 0 && (
+        <section aria-labelledby="active-contests" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="active-contests" className="text-lg font-semibold">
+              진행 중·예정 대회
+            </h2>
+            <Link
+              href="/judge/contests"
+              className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              전체 대회
+            </Link>
+          </div>
+          <ContestList contests={contests} label="진행 중·예정 대회" />
+        </section>
+      )}
 
       <section aria-labelledby="recent-problems" className="flex flex-col gap-3">
         <h2 id="recent-problems" className="text-lg font-semibold">

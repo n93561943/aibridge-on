@@ -17,9 +17,14 @@ const ITEMS = [
     label: "JSON 일괄 업로드",
     match: (p: string) => p === "/admin/judge/problems/bulk",
   },
+  {
+    href: "/admin/judge/contests",
+    label: "대회",
+    match: (p: string) => p.startsWith("/admin/judge/contests"),
+  },
 ];
 
-/** 관리자 온라인 저지 하위 메뉴. 대회는 J6에서 추가한다. */
+/** 관리자 온라인 저지 하위 메뉴 */
 export function JudgeAdminNav() {
   const pathname = usePathname();
   return (
