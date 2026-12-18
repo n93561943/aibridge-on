@@ -31,7 +31,7 @@ SPEC 12장(D12). 웹(Vercel)은 제출을 `PENDING`으로 저장만 하고, 이 
    ```sql
    alter role judge_worker with login password '<긴 무작위 문자열>';
    ```
-2. CA 인증서를 받는다. 대시보드 → Project Settings → Database → **SSL Configuration → Download certificate**에서 `prod-ca-2021.crt`를 받아 `worker/certs/`에 둔다(`git`에서 제외됨).
+2. CA 인증서를 받는다. 대시보드 → Project Settings → Database → **SSL Configuration → Download certificate**에서 인증서를 받아 `worker/certs/`에 둔다(`git`에서 제외됨). 이 문서는 파일 이름을 `prod-ca-2021.crt`로 적지만, 받은 이름(예: `dev-root.crt`)을 그대로 써도 된다. 그때는 아래 `JUDGE_DATABASE_CA_FILE`의 파일 이름도 같게 맞춘다.
    - Supabase DB 인증서는 Supabase 자체 CA가 서명한다. 그래서 CA 파일 없이 `sslmode=require`만 주면 `self-signed certificate in certificate chain` 오류가 난다. 인증서 검증을 끄지 말고 CA 파일을 쓴다.
 3. `worker/.env`를 만든다. 이 파일은 커밋하지 않는다(`.gitignore`의 `.env*`).
    ```bash
@@ -124,7 +124,7 @@ J0·J2에서 Piston 3.1.1 응답을 실측해 정했다. 위에서부터 먼저 
 | 지역     | 서울(Supabase와 가까울수록 큐 응답이 빠르다)                                           |
 | 기타     | 이 서버에는 채점 서버만 둔다(`privileged` 컨테이너를 쓰므로)                           |
 
-업체는 아직 정하지 않았다(`[미정]`). 정하면 개인정보처리방침의 "처리 위탁"에 업체 이름을 적는다.
+운영 업체는 **Google Cloud(Compute Engine, 서울 리전)**다. 절차는 [4.6 Google Cloud](#46-google-cloud-compute-engine)에 있다. 업체를 바꾸면 개인정보처리방침의 "처리 위탁"도 고친다.
 
 ### 4.2 처음 설치
 
@@ -189,3 +189,59 @@ Piston 이미지 업데이트는 `docker compose -f worker/docker-compose.yml pu
 - **비밀번호 바꾸기**: SQL Editor에서 `alter role judge_worker with password '<새 값>';` → `worker/.env` 수정 → `up -d worker`.
 - **서버를 버릴 때**: 위처럼 비밀번호를 먼저 바꿔 옛 서버의 접속을 끊는다.
 - **채점 서버 두 대 이상**: 큐가 `FOR UPDATE SKIP LOCKED`라 그대로 늘릴 수 있다. 다만 `judge_worker` 역할의 동시 접속 한도가 3이므로 그보다 많이 띄우려면 마이그레이션으로 한도를 올린다.
+
+### 4.6 Google Cloud (Compute Engine)
+
+4.1~4.4를 GCE에 맞춘 절차다. 명령은 Mac에서 `gcloud`로 실행한다(`brew install --cask google-cloud-sdk`, `gcloud auth login`, `gcloud config set project <프로젝트 ID>`). 결제 → 예산 및 알림에서 월 예산 알림을 먼저 만든다.
+
+```bash
+gcloud services enable compute.googleapis.com iap.googleapis.com
+
+# VM: 서울, x86_64 Ubuntu 24.04, OS Login. 수업·대회에서 채점이 밀리면 e2-standard-2로 올린다(e2-micro는 메모리 부족)
+gcloud compute instances create aibridge-judge \
+  --zone=asia-northeast3-a --machine-type=e2-medium \
+  --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \
+  --boot-disk-size=30GB --boot-disk-type=pd-balanced \
+  --metadata=enable-oslogin=TRUE --tags=judge
+
+# 들어오는 연결은 IAP(Google 경유 SSH)의 22번만. Piston 2000번 규칙은 만들지 않는다
+gcloud compute firewall-rules create judge-allow-iap-ssh \
+  --network=default --direction=INGRESS --action=allow \
+  --rules=tcp:22 --source-ranges=35.235.240.0/20 --target-tags=judge
+# 이 프로젝트에 다른 VM이 없으면 전 세계에 열린 기본 규칙을 지운다
+gcloud compute firewall-rules delete default-allow-ssh default-allow-rdp
+
+# 접속(브라우저의 콘솔 SSH 버튼도 된다)
+gcloud compute ssh aibridge-judge --zone=asia-northeast3-a --tunnel-through-iap
+```
+
+- OS Login을 쓰므로 4.2의 `adduser`·sshd 설정은 하지 않는다. Ubuntu GCE 이미지는 보안 업데이트 자동 설치가 켜져 있다.
+- 외부 IP는 둔다(워커가 Supabase로 나가는 연결에 필요). Supabase Network Restrictions를 켰다면 고정 외부 IP를 예약해 VM에 붙이고 Supabase 허용 목록에 넣는다.
+
+VM 안에서:
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER && sudo systemctl enable --now docker
+exit   # 다시 접속해야 docker 그룹이 적용된다
+
+# 비공개 저장소: 읽기 전용 배포 키(GitHub 저장소 → Settings → Deploy keys, 쓰기 권한 없이)
+ssh-keygen -t ed25519 -f ~/.ssh/deploy -N "" && cat ~/.ssh/deploy.pub
+ssh -i ~/.ssh/deploy -T git@github.com        # "Hi <계정>/aibridge-on!"이 나와야 한다
+GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy" git clone git@github.com:<계정>/aibridge-on.git   # ':' 뒤에 띄어쓰기 없음
+cd aibridge-on && git config core.sshCommand "ssh -i ~/.ssh/deploy"
+```
+
+비밀 파일은 Mac에서 복사한 뒤 VM에서 제자리로 옮긴다:
+
+```bash
+# Mac
+gcloud compute scp --zone=asia-northeast3-a --tunnel-through-iap \
+  worker/.env worker/certs/<인증서 파일> aibridge-judge:~/
+# VM
+mv ~/.env ~/aibridge-on/worker/.env && chmod 600 ~/aibridge-on/worker/.env
+mkdir -p ~/aibridge-on/worker/certs && mv ~/<인증서 파일> ~/aibridge-on/worker/certs/
+grep CA_FILE ~/aibridge-on/worker/.env   # /app/worker/certs/<인증서 파일> 이어야 한다(Mac 경로 아님)
+```
+
+그다음 4.2의 `docker compose … up -d --build`, `install-runtimes.sh`, 4.3 확인을 그대로 한다. 방학처럼 쓰지 않는 기간에는 VM을 중지하면 디스크 비용만 나가고, 그동안의 제출은 `PENDING`으로 남았다가 다시 켜면 채점된다.
