@@ -120,7 +120,10 @@ test.describe("로그인 후 가입", () => {
     await page.getByLabel("아니요, 만 14세 미만입니다").check();
     // 14세 미만이면 교사 신청 항목이 없다
     await expect(page.getByText("교사로 신청합니다")).toHaveCount(0);
-    await page.getByLabel("보호자 이메일").fill(`parent+${randomSuffix()}@example.com`);
+    // 실제 메일 키(RESEND_API_KEY)가 있으면 Resend가 @example.com을 422로 거부하므로,
+    // Resend가 제공하는 테스트 수신 주소를 쓴다(실제로 배달되지 않고 '배달됨'으로만 처리).
+    // 키가 없는 개발 환경에서는 서버 로그로 대체되므로 어느 쪽이든 통과한다.
+    await page.getByLabel("보호자 이메일").fill(`delivered+${randomSuffix()}@resend.dev`);
     await page.getByRole("button", { name: "가입하기" }).click();
 
     await expect(page).toHaveURL(/\/me\?notice=guardian_sent/);
