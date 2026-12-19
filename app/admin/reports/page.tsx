@@ -87,7 +87,7 @@ function OpenReport({ group }: { group: AdminReportGroup }) {
           {group.reports.map((r) => (
             <li key={r.id} className="rounded-lg bg-muted/50 px-3 py-2">
               <p className="text-xs text-muted-foreground">
-                {(r.reporter_id && group.reporters.get(r.reporter_id)) || "알 수 없음"} ·{" "}
+                {(r.reporter_id && group.reporters.get(r.reporter_id)) || "탈퇴한 회원"} ·{" "}
                 {reportReasonLabels[r.reason as keyof typeof reportReasonLabels] ?? r.reason} ·{" "}
                 {dateTime.format(new Date(r.created_at))}
               </p>

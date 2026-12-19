@@ -184,17 +184,24 @@ sudo npx playwright install-deps chromium   # 브라우저 실행용 시스템 �
 
 도메인(aibridgeon.com) 연결은 [`docs/SPEC.md` 2.2 체크리스트](docs/SPEC.md)를 따른다.
 
+## AI 토론 주제(P7)
+
+- 사이트 안에서 월 예산(`ai_monthly_budget_krw`, 80%에 경고·100%에 자동 중단)과 일일 한도를 검사한다.
+- **Anthropic 콘솔(console.anthropic.com → Settings → Limits)에서도 월 사용 한도를 꼭 설정한다.** 사이트 검사에 버그가 있거나 키가 새어도 청구액이 이 한도를 넘지 않게 하는 이중 안전장치다.
+
 ## 백업
 
-DB 전체(스키마+데이터)를 덤프하는 스크립트가 있다(SPEC 8장).
+운영 DB의 역할·스키마·데이터를 날짜 폴더 하나에 덤프한다(SPEC 8장). 자세한 운영 절차는 [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 ```bash
-SUPABASE_DB_URL="postgresql://postgres:<비밀번호>@<호스트>:5432/postgres" ./scripts/backup.sh
+BACKUP_PROJECT_REF=<운영 프로젝트 ref> ./scripts/backup.sh      # 비밀번호 없이(supabase CLI 로그인 사용)
+./scripts/backup-schedule.sh install <운영 프로젝트 ref>          # 매주 월요일 12:30 자동(macOS launchd)
+./scripts/backup-schedule.sh status
 ```
 
-- `SUPABASE_DB_URL`은 Supabase 대시보드 → Project Settings → Database → Connection string(URI)에서 복사(비밀번호 퍼센트 인코딩 필요)
-- 결과는 `backups/aibridgeon_<시각>.sql.gz`(개인정보가 들어 있어 `.gitignore`에 이미 제외됨), 30일 지난 파일은 자동 삭제(`BACKUP_KEEP_DAYS`로 조정)
-- 사람이 필요할 때 수동으로 돌리거나 GitHub Actions 같은 스케줄 잡에서 호출한다(Vercel은 파일이 요청마다 사라져 적합하지 않다). Supabase 유료 플랜의 자동 백업(PITR)과 함께 쓰는 이중 안전장치로 생각한다.
+- 결과: `~/Backups/aibridge-on/<시각>/{roles,schema,data}.sql.gz`(권한 700, 개인정보 포함 — 클라우드 동기화 폴더에 두지 않는다). 30일 지난 폴더는 자동 삭제(`BACKUP_KEEP_DAYS`).
+- `supabase db dump`가 Docker로 pg_dump를 돌리므로 Docker Desktop이 켜져 있어야 한다. 실패하면 알림 센터에 알린다.
+- Storage에 올린 파일 본문(이미지·첨부)은 들어가지 않는다.
 
 ## 폴더 구조
 

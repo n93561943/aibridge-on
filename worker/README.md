@@ -42,6 +42,8 @@ SPEC 12장(D12). 웹(Vercel)은 제출을 `PENDING`으로 저장만 하고, 이 
    ```
    선택 환경변수: `PISTON_URL`(기본 `http://127.0.0.1:2000`, compose에서는 `http://piston:2000`), `POLL_INTERVAL_MS`(500), `HEARTBEAT_INTERVAL_MS`(30000), `REQUEUE_INTERVAL_MS`(60000), `STALE_MINUTES`(5).
 
+> **개발과 운영의 접속 파일을 나눈다.** `worker/.env`는 운영 프로젝트용으로 Docker(compose, GCE 서버)가 읽는다. 로컬에서 `npm run judge:worker`로 띄우는 워커는 `worker/.env.dev`(개발 프로젝트의 `judge_worker`)를 읽는다. 로컬 워커가 운영 큐를 가져가지 않게 하기 위해서다. 형식은 같고 `JUDGE_DATABASE_CA_FILE`은 호스트 경로를 쓴다.
+
 ## 2. 실행
 
 ### 전부 Docker로 (VPS와 같은 방식)
@@ -57,7 +59,7 @@ docker compose -f worker/docker-compose.yml logs -f worker
 ```bash
 docker compose -f worker/docker-compose.yml up -d piston
 ./worker/install-runtimes.sh
-npm run judge:worker                    # worker/.env를 읽는다. Ctrl+C면 채점 중인 건을 마치고 멈춘다
+npm run judge:worker                    # worker/.env.dev(개발 프로젝트)를 읽는다. Ctrl+C면 채점 중인 건을 마치고 멈춘다
 ```
 
 로그는 JSON 한 줄씩 남는다(`judged`, `heartbeat_failed`, `loop_error` 등). 소스 코드와 테스트케이스 내용은 로그에 남기지 않는다.

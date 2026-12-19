@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "judge:worker": "tsx --env-file=worker/.env worker/src/index.ts",
+    "judge:worker": "tsx --env-file=worker/.env.dev worker/src/index.ts",
     "judge:smoke": "tsx worker/scripts/smoke.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

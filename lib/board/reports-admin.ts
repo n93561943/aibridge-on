@@ -99,7 +99,7 @@ async function loadTargets(
     targets.set(`post:${post.id}`, {
       postTitle: post.title,
       excerpt: null,
-      author: (post.author_id && authors.get(post.author_id)) || "알 수 없음",
+      author: (post.author_id && authors.get(post.author_id)) || "탈퇴한 회원",
       href: hrefOf(post),
       hidden: !!post.hidden_at,
       deleted: !!post.deleted_at,
@@ -111,7 +111,7 @@ async function loadTargets(
     targets.set(`comment:${comment.id}`, {
       postTitle: post?.title ?? "(지워진 글)",
       excerpt: comment.deleted_at ? null : comment.body.slice(0, 300),
-      author: (comment.author_id && authors.get(comment.author_id)) || "알 수 없음",
+      author: (comment.author_id && authors.get(comment.author_id)) || "탈퇴한 회원",
       href: postHref ? `${postHref}#comments` : null,
       hidden: !!comment.hidden_at,
       deleted: !!comment.deleted_at,
@@ -188,7 +188,7 @@ export async function listResolvedReports(limit = 50): Promise<ResolvedReportIte
   ]);
   return list.map(({ resolverId, ...item }) => ({
     ...item,
-    resolvedBy: (resolverId && resolvers.get(resolverId)) || "알 수 없음",
+    resolvedBy: (resolverId && resolvers.get(resolverId)) || "탈퇴한 회원",
     target: targets.get(`${item.targetType}:${item.targetId}`) ?? null,
   }));
 }

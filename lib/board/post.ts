@@ -119,7 +119,7 @@ export async function getBoardPost(
     shareUrl: absoluteUrl(href),
     content: (data.content ?? []) as unknown as Block[],
     createdAt: data.created_at,
-    author: (data.author_id && authors.get(data.author_id)) || "알 수 없음",
+    author: (data.author_id && authors.get(data.author_id)) || "탈퇴한 회원",
     isMine: !!viewer.userId && data.author_id === viewer.userId,
     isPinned: data.is_pinned,
     score: data.score,

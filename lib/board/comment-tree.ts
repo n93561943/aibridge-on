@@ -70,7 +70,7 @@ export function buildCommentTree(
       state,
       body: visible ? row.body : null,
       author: visible
-        ? ((row.author_id && opts.nicknames.get(row.author_id)) ?? "알 수 없음")
+        ? ((row.author_id && opts.nicknames.get(row.author_id)) ?? "탈퇴한 회원")
         : null,
       isMine: visible && !!opts.viewerId && row.author_id === opts.viewerId,
       score: row.score,

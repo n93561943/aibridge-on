@@ -154,7 +154,7 @@ export async function getAdminUserDetail(id: string): Promise<AdminUserDetail | 
     logs: (logs.data ?? []).map((l) => ({
       id: l.id,
       action: l.action,
-      actor: (l.actor_id && actorName.get(l.actor_id)) || "알 수 없음",
+      actor: (l.actor_id && actorName.get(l.actor_id)) || "탈퇴한 회원",
       detail: (l.detail ?? {}) as Record<string, unknown>,
       createdAt: l.created_at,
     })),

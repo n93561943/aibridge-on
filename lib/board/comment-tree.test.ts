@@ -50,7 +50,7 @@ describe("댓글 트리", () => {
       myVote: 1,
       edited: true,
     });
-    expect(c.author).toBe("알 수 없음");
+    expect(c.author).toBe("탈퇴한 회원");
   });
 
   it("삭제·숨김 댓글은 답글이 있으면 자리만 남기고(본문·작성자 없음), 없으면 뺀다", () => {

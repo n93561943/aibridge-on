@@ -166,7 +166,7 @@ async function toCards(
       href,
       shareUrl: absoluteUrl(href),
       createdAt: row.created_at,
-      author: (row.author_id && authors.get(row.author_id)) || "알 수 없음",
+      author: (row.author_id && authors.get(row.author_id)) || "탈퇴한 회원",
       preview: previewText(row.content_text),
       imageUrl: imagePrefix ? firstImageUrl(row.content, imagePrefix) : null,
       score: row.score,

@@ -35,7 +35,9 @@ test.describe.serial("차시 문서의 온라인 저지 링크", () => {
     children: [],
   });
 
-  test.beforeAll(async ({ browser, baseURL }) => {
+  test.beforeAll(async ({ browser, baseURL, isMobile }) => {
+    // 그룹 skip만으로는 beforeAll이 모바일에서도 돌아 데이터가 생긴다 → 여기서도 건너뛴다
+    test.skip(isMobile || !hasSupabase, "데스크톱 + Supabase 환경에서만");
     const db = adminClient();
     const { data: setting } = await db
       .from("site_settings")
@@ -94,9 +96,20 @@ test.describe.serial("차시 문서의 온라인 저지 링크", () => {
         .from("site_settings")
         .upsert({ key: "online_judge_problem_url", value: savedSetting });
     }
-    if (menuId) await deleteMenuViaAdmin(browser, baseURL!, { id: menuId, title });
+    // DB 정리를 먼저 한다(관리자 로그인이 횟수 제한에 걸려도 데이터가 남지 않게).
+    // 회원을 지우면 제출이 함께 지워져 문제도 지울 수 있다.
     if (student) await deleteTestUser(student.id);
-    if (solved) await db.from("judge_problems").delete().in("id", [solved, unsolved, hidden]);
+    const ids = [solved, unsolved, hidden].filter(Boolean);
+    if (ids.length) await db.from("judge_problems").delete().in("id", ids);
+    if (menuId) {
+      try {
+        // 관리자 화면으로 지워야 헤더 메뉴 캐시도 바로 갱신된다
+        await deleteMenuViaAdmin(browser, baseURL!, { id: menuId, title });
+      } finally {
+        await db.from("posts").delete().eq("menu_id", menuId);
+        await db.from("menus").delete().eq("id", menuId);
+      }
+    }
   });
 
   test("비회원: 사이트 안 문제로 같은 탭 링크, 공개 문제 제목, 해결 표시 없음", async ({
