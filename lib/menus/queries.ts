@@ -27,7 +27,9 @@ const fetchActiveMenus = unstable_cache(
     if (error) throw new Error(`메뉴 조회 실패: ${error.message}`);
     return data;
   },
-  ["active-menus"],
+  // 캐시 키는 메뉴 행 모양(칸)이 바뀌면 올린다. Vercel 데이터 캐시는 배포가 바뀌어도 남으므로
+  // 옛 모양(board_layout 없음)·옛 주소(/notice)가 최대 1시간 보이지 않게 한다. v2: P11 board_layout
+  ["active-menus", "v2"],
   { tags: [MENUS_CACHE_TAG], revalidate: 3600 },
 );
 
