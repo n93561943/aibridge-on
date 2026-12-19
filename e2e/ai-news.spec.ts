@@ -123,6 +123,16 @@ test.describe("AI소식", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await page.keyboard.type("본문 문단입니다.");
+    await page.keyboard.press("Enter");
+    // 다른 곳에서 복사한 마크다운(### 3단계 제목)을 붙여 넣어도 저장된다(제목 2로 맞춘다)
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "### 붙여 넣은 제목\n\n붙여 넣은 문단");
+      document
+        .querySelector(".bn-editor [contenteditable=true], .bn-editor[contenteditable=true]")
+        ?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+    });
+    await expect(page.locator(".bn-editor")).toContainText("붙여 넣은 문단");
 
     await page.getByRole("button", { name: "게시" }).click();
     await expect(page).toHaveURL(/\/ai-news\/post-[0-9a-f]{6}$/);
@@ -134,6 +144,7 @@ test.describe("AI소식", () => {
     // 에디터의 "제목 1"은 글 제목(h1) 아래 h2로 그린다
     await expect(article.getByRole("heading", { level: 2, name: "왜 중요할까" })).toBeVisible();
     await expect(article.locator("blockquote")).toContainText("기술은 사람을 위해");
+    await expect(article.getByRole("heading", { level: 3, name: "붙여 넣은 제목" })).toBeVisible();
     await expect(article.locator("img").first()).toHaveAttribute(
       "src",
       new RegExp(`/post-files/board/${teacher.id}/`),

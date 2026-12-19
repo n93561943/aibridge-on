@@ -163,11 +163,14 @@ describe("블로그형 게시판 본문(F-18)", () => {
     expect(result.contentText).toContain("소제목");
   });
 
-  it("블로그형이라도 제목 3단계 이상은 거부한다", () => {
-    expect(cleanBoardContent([heading(3)], PREFIX, { rich: true })).toEqual({
-      ok: false,
-      message: "소제목은 제목 1·2까지만 쓸 수 있습니다.",
-    });
-    expect(cleanBoardContent([heading(4)], PREFIX, { rich: true }).ok).toBe(false);
+  it("붙여 넣은 제목 3단계 이상은 제목 2로 맞추고, 잘못된 단계는 거부한다", () => {
+    const result = cleanBoardContent([heading(3), heading(6)], PREFIX, { rich: true });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.content.map((b) => b.props.level)).toEqual([2, 2]);
+    expect(cleanBoardContent([heading(0)], PREFIX, { rich: true }).ok).toBe(false);
+    expect(
+      cleanBoardContent([block("heading", { props: { level: "x" } })], PREFIX, { rich: true }).ok,
+    ).toBe(false);
   });
 });

@@ -129,14 +129,18 @@ function cleanBlock(raw: unknown, depth: number, state: CleanState): Block {
 
   switch (type) {
     case "heading": {
-      const level = props.level;
-      if (!(BLOG_HEADING_LEVELS as readonly unknown[]).includes(level)) {
-        throw new ContentError("소제목은 제목 1·2까지만 쓸 수 있습니다.");
+      // 붙여 넣은 글(마크다운 ###, 웹·문서의 h3~h6)은 에디터 제한을 거치지 않고 3단계 이상이 들어올 수 있다.
+      // 글을 거부하지 않고 가장 낮은 소제목(제목 2)으로 맞춘다. 숫자가 아닌 값만 거부한다.
+      const raw = Number(props.level);
+      if (!Number.isInteger(raw) || raw < 1) {
+        throw new ContentError("소제목 형식이 올바르지 않습니다.");
       }
+      const maxLevel = BLOG_HEADING_LEVELS[BLOG_HEADING_LEVELS.length - 1];
+      const level = Math.min(raw, maxLevel);
       return {
         id,
         type,
-        props: { ...TEXT_PROPS, level: level as number, isToggleable: false },
+        props: { ...TEXT_PROPS, level, isToggleable: false },
         content: cleanInline(block.content, true, true),
         children,
       };
