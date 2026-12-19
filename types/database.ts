@@ -685,6 +685,7 @@ export type Database = {
         Row: {
           board_allow_comments: boolean
           board_allow_votes: boolean
+          board_layout: string
           board_write_role: string | null
           created_at: string
           external_url: string | null
@@ -700,6 +701,7 @@ export type Database = {
         Insert: {
           board_allow_comments?: boolean
           board_allow_votes?: boolean
+          board_layout?: string
           board_write_role?: string | null
           created_at?: string
           external_url?: string | null
@@ -715,6 +717,7 @@ export type Database = {
         Update: {
           board_allow_comments?: boolean
           board_allow_votes?: boolean
+          board_layout?: string
           board_write_role?: string | null
           created_at?: string
           external_url?: string | null
@@ -804,6 +807,7 @@ export type Database = {
         Row: {
           ai_discussion_enabled: boolean
           author_id: string | null
+          category: string | null
           comment_count: number
           content: Json
           content_text: string
@@ -831,6 +835,7 @@ export type Database = {
         Insert: {
           ai_discussion_enabled?: boolean
           author_id?: string | null
+          category?: string | null
           comment_count?: number
           content?: Json
           content_text?: string
@@ -858,6 +863,7 @@ export type Database = {
         Update: {
           ai_discussion_enabled?: boolean
           author_id?: string | null
+          category?: string | null
           comment_count?: number
           content?: Json
           content_text?: string
@@ -1206,7 +1212,11 @@ export type Database = {
         Returns: number
       }
       board_content_problem: {
-        Args: { p_blocks: Json; p_depth?: number; p_uid: string }
+        Args: { p_blocks: Json; p_depth?: number; p_rich?: boolean; p_uid: string }
+        Returns: string
+      }
+      board_cover_problem: {
+        Args: { p_uid: string; p_url: string }
         Returns: string
       }
       board_inline_problem: {
@@ -1241,10 +1251,13 @@ export type Database = {
       }
       create_board_post: {
         Args: {
+          p_category?: string
           p_content: Json
           p_content_text: string
+          p_cover_image?: string
           p_menu_id: string
           p_slug: string
+          p_summary?: string
           p_title: string
           p_upload_paths: string[]
         }
@@ -1262,6 +1275,14 @@ export type Database = {
       give_guardian_consent: { Args: { p_token_hash: string }; Returns: string }
       is_active_member: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_short_text_array: {
+        Args: { p_max_items: number; p_max_len: number; p_value: Json }
+        Returns: boolean
+      }
+      is_valid_post_category: {
+        Args: { p_category: string; p_menu_id: string }
+        Returns: boolean
+      }
       is_member_request: { Args: never; Returns: boolean }
       issue_guardian_token: {
         Args: {
@@ -1369,9 +1390,12 @@ export type Database = {
       }
       update_board_post: {
         Args: {
+          p_category?: string
           p_content: Json
           p_content_text: string
+          p_cover_image?: string
           p_post_id: string
+          p_summary?: string
           p_title: string
           p_upload_paths: string[]
         }

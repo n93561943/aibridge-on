@@ -6,6 +6,17 @@ import type { Tables } from "@/types/database";
 export type MenuRow = Tables<"menus">;
 
 export const MENU_TYPES = ["series", "board", "link", "group"] as const;
+
+/** 게시판 표시 형식: feed(레딧형 카드 피드), blog(블로그형 목록·카테고리, F-18) */
+export const BOARD_LAYOUTS = ["feed", "blog"] as const;
+export type BoardLayout = (typeof BOARD_LAYOUTS)[number];
+export const boardLayoutLabels: Record<BoardLayout, string> = {
+  feed: "피드(카드·정렬 탭)",
+  blog: "블로그(카테고리·요약·썸네일)",
+};
+export function toBoardLayout(value: string | null | undefined): BoardLayout {
+  return value === "blog" ? "blog" : "feed";
+}
 export type MenuType = (typeof MENU_TYPES)[number];
 
 export const menuTypeLabels: Record<MenuType, string> = {
@@ -66,6 +77,7 @@ const menuFormSchema = z.object({
   parentId: optionalText.pipe(z.uuid({ error: "상위 메뉴가 올바르지 않습니다." }).optional()),
   externalUrl: optionalText,
   boardWriteRole: optionalText,
+  boardLayout: z.enum(BOARD_LAYOUTS).optional(),
   boardAllowComments: formBoolean,
   boardAllowVotes: formBoolean,
   isActive: formBoolean,
@@ -114,6 +126,7 @@ export const menuInputSchema = menuFormSchema
     board_write_role: v.type === "board" ? (v.boardWriteRole ?? null) : null,
     board_allow_comments: v.type === "board" ? v.boardAllowComments : true,
     board_allow_votes: v.type === "board" ? v.boardAllowVotes : true,
+    board_layout: v.type === "board" ? (v.boardLayout ?? "feed") : "feed",
     is_active: v.isActive,
   }));
 

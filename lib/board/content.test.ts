@@ -143,3 +143,31 @@ describe("본문 정리", () => {
     expect(result.ok && result.content[0].props.language).toBe("text");
   });
 });
+
+describe("블로그형 게시판 본문(F-18)", () => {
+  const heading = (level: number) =>
+    block("heading", { props: { level, isToggleable: true }, content: [t("소제목")] });
+  const quote = block("quote", { content: [t("인용", { bold: true, italic: true })] });
+
+  it("피드형 게시판은 소제목·인용을 거부한다", () => {
+    expect(cleanBoardContent([heading(1)], PREFIX).ok).toBe(false);
+    expect(cleanBoardContent([quote], PREFIX).ok).toBe(false);
+  });
+
+  it("블로그형은 소제목(제목 1·2)과 인용을 받고, 접기·허용 안 된 서식은 버린다", () => {
+    const result = cleanBoardContent([heading(1), heading(2), quote], PREFIX, { rich: true });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.content[0].props).toMatchObject({ level: 1, isToggleable: false });
+    expect(result.content[2].content).toEqual([t("인용", { bold: true })]);
+    expect(result.contentText).toContain("소제목");
+  });
+
+  it("블로그형이라도 제목 3단계 이상은 거부한다", () => {
+    expect(cleanBoardContent([heading(3)], PREFIX, { rich: true })).toEqual({
+      ok: false,
+      message: "소제목은 제목 1·2까지만 쓸 수 있습니다.",
+    });
+    expect(cleanBoardContent([heading(4)], PREFIX, { rich: true }).ok).toBe(false);
+  });
+});

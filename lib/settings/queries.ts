@@ -3,6 +3,7 @@ import "server-only";
 import { AI_SETTING_KEYS, type AiSettings, parseAiSettings } from "@/lib/ai/settings";
 import { createClient } from "@/lib/supabase/server";
 
+import { AI_NEWS_CATEGORIES_SETTING_KEY, parseCategories } from "./ai-news";
 import { ONLINE_JUDGE_SETTING_KEY } from "./online-judge";
 
 export const HOME_HERO_SETTING_KEY = "home_hero_text";
@@ -27,6 +28,17 @@ export async function getHomeHeroText(): Promise<string | null> {
     .eq("key", HOME_HERO_SETTING_KEY)
     .maybeSingle();
   return typeof data?.value === "string" && data.value.trim() ? data.value : null;
+}
+
+/** AI소식 카테고리 목록(F-18). 설정이 없거나 틀리면 기본 목록. */
+export async function getAiNewsCategories(): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", AI_NEWS_CATEGORIES_SETTING_KEY)
+    .maybeSingle();
+  return parseCategories(data?.value);
 }
 
 export const CONTACT_EMAIL_SETTING_KEY = "contact_email";

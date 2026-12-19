@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 import { uploadUrlPrefix } from "./content";
 import { decodeFeedCursor, encodeFeedCursor, feedCursorFilter, type FeedCursor } from "./cursor";
 import {
+  blogSummary,
+  blogThumbnail,
   FEED_PAGE_SIZE,
   firstImageUrl,
   type FeedOrder,
@@ -31,6 +33,10 @@ export type BoardPostCard = {
   isPinned: boolean;
   /** 로그인 회원의 투표(-1·0·1). 비회원은 0. */
   myVote: number;
+  /** 블로그형(F-18): 카테고리, 요약(직접 쓴 요약 → 본문 앞부분), 썸네일(대표 → 본문 첫 이미지) */
+  category: string | null;
+  summary: string;
+  thumbnailUrl: string | null;
 };
 
 export type BoardFeedPage = { posts: BoardPostCard[]; nextCursor: string | null };
@@ -43,7 +49,7 @@ export type BoardViewer = {
 };
 
 const CARD_COLUMNS =
-  "id, title, slug, created_at, score, comment_count, is_pinned, hot_rank, author_id, content, content_text" as const;
+  "id, title, slug, created_at, score, comment_count, is_pinned, hot_rank, author_id, content, content_text, summary, cover_image, category" as const;
 
 type CardRow = {
   id: string;
@@ -57,6 +63,9 @@ type CardRow = {
   author_id: string | null;
   content: unknown;
   content_text: string;
+  summary: string | null;
+  cover_image: string | null;
+  category: string | null;
 };
 
 /*
@@ -85,7 +94,7 @@ function cursorOf(row: CardRow, order: FeedOrder): FeedCursor {
   }
 }
 
-/** 고정글: 첫 페이지 맨 위에만, 정렬·기간과 관계없이 최신순 */
+/** 고정글: 첫 페이지 맨 위에만, 정렬·기간과 관계없이 최신순(카테고리 필터와 관계없이 보인다) */
 async function listPinned(menuId: string): Promise<CardRow[]> {
   const { data, error } = await publicBoardPosts(menuId)
     .eq("is_pinned", true)
@@ -100,8 +109,10 @@ async function listPage(
   order: FeedOrder,
   cursor: FeedCursor | null,
   now: Date,
+  category: string | null,
 ): Promise<{ rows: CardRow[]; hasMore: boolean }> {
   let query = publicBoardPosts(menuId).eq("is_pinned", false);
+  if (category) query = query.eq("category", category);
   if (order.sort === "top") {
     const since = topPeriodStart(order.period, now);
     if (since) query = query.gte("created_at", since.toISOString());
@@ -169,6 +180,9 @@ async function toCards(
       author: (row.author_id && authors.get(row.author_id)) || "탈퇴한 회원",
       preview: previewText(row.content_text),
       imageUrl: imagePrefix ? firstImageUrl(row.content, imagePrefix) : null,
+      category: row.category,
+      summary: blogSummary(row.summary, row.content_text),
+      thumbnailUrl: imagePrefix ? blogThumbnail(row.cover_image, row.content, imagePrefix) : null,
       score: row.score,
       commentCount: row.comment_count,
       isPinned: row.is_pinned,
@@ -181,6 +195,7 @@ async function toCards(
  * 게시판 피드 한 페이지(20개). cursor가 없으면 첫 페이지이고 고정글을 맨 위에 붙인다.
  * 메뉴가 활성 board인지는 호출하는 쪽(공개 메뉴 트리)에서 이미 확인한다.
  * cursor가 올바르지 않으면 빈 페이지를 돌려준다.
+ * category를 주면 그 카테고리 글만(블로그형 게시판, 고정글은 그대로 위에 둔다).
  */
 export async function getBoardFeedPage(
   menu: MenuNode,
@@ -188,6 +203,7 @@ export async function getBoardFeedPage(
   order: FeedOrder,
   cursorValue: string | null,
   now = new Date(),
+  category: string | null = null,
 ): Promise<BoardFeedPage> {
   let cursor: FeedCursor | null = null;
   if (cursorValue !== null) {
@@ -196,7 +212,7 @@ export async function getBoardFeedPage(
   }
   const [pinned, page] = await Promise.all([
     cursor ? Promise.resolve([]) : listPinned(menu.id),
-    listPage(menu.id, order, cursor, now),
+    listPage(menu.id, order, cursor, now, category),
   ]);
   const last = page.rows.at(-1);
   return {

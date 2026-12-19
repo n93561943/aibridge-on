@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { roleLabels, USER_ROLES } from "@/lib/auth/roles";
-import { MENU_TYPES, type MenuType, menuTypeLabels } from "@/lib/menus/schema";
+import {
+  BOARD_LAYOUTS,
+  boardLayoutLabels,
+  MENU_TYPES,
+  type MenuType,
+  menuTypeLabels,
+} from "@/lib/menus/schema";
 import type { MenuNode } from "@/lib/menus/tree";
 
 import { createMenu, type MenuFormState, updateMenu } from "./actions";
@@ -183,6 +189,21 @@ export function MenuForm({
               ))}
             </select>
             <ErrorText id={`${fieldId("boardWriteRole")}-error`} message={errors.boardWriteRole} />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={fieldId("boardLayout")}>표시 형식</Label>
+            <select
+              id={fieldId("boardLayout")}
+              name="boardLayout"
+              defaultValue={textDefault("boardLayout", menu?.board_layout ?? "feed")}
+              className={selectClass}
+            >
+              {BOARD_LAYOUTS.map((layout) => (
+                <option key={layout} value={layout}>
+                  {boardLayoutLabels[layout]}
+                </option>
+              ))}
+            </select>
           </div>
           <CheckboxField
             name="boardAllowComments"

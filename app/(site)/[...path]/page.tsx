@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { getDiscussionPageState } from "@/lib/ai/discussion-view";
+import { getPopularPosts, getRecentComments } from "@/lib/board/blog";
 import { getBoardFeedPage, getBoardViewer } from "@/lib/board/feed";
 import { parseFeedOrder } from "@/lib/board/format";
 import {
@@ -23,8 +24,11 @@ import {
 import { collectJudgeProblemIds } from "@/lib/judge/lesson-links";
 import { getJudgeProblemInfo } from "@/lib/judge/progress";
 import { getOnlineJudgeTemplate } from "@/lib/settings/queries";
+import { getAiNewsCategories } from "@/lib/settings/queries";
 import { ogImageUrl } from "@/lib/site";
 
+import { BlogFeed } from "./blog-feed";
+import { BlogPostView } from "./blog-post-view";
 import { BoardFeed } from "./board-feed";
 import { BoardPostView } from "./board-post-view";
 import { BoardWritePage } from "./board-write-page";
@@ -36,7 +40,7 @@ const BOARD_SUBMIT_SLUG = "submit";
 
 type Props = {
   params: Promise<{ path: string[] }>;
-  searchParams: Promise<{ preview?: string; sort?: string; t?: string }>;
+  searchParams: Promise<{ preview?: string; sort?: string; t?: string; category?: string }>;
 };
 
 /** 공개 주소 해석. 끝이 /edit인 게시판 글 주소는 본인 글 수정 화면이다. */
@@ -81,7 +85,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: post.title,
       description,
       url,
-      images: [ogImageUrl(post.title, resolved.menu.title)],
+      // 블로그 글은 사이트 Storage에 올린 대표 이미지를 공유 미리보기로 쓴다.
+      images: [
+        resolved.menu.type === "board" && post.coverImage?.startsWith(boardImagePrefix() ?? "\0")
+          ? post.coverImage
+          : ogImageUrl(post.title, resolved.menu.title),
+      ],
       type: resolved.menu.type === "board" ? "article" : "website",
     },
   };
@@ -92,7 +101,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * group은 첫 하위 메뉴로, link는 외부 주소로 보낸다. 게시판(board) 목록은 피드(F-08).
  */
 export default async function MenuOrPostPage({ params, searchParams }: Props) {
-  const [{ path }, { preview, sort, t }] = await Promise.all([params, searchParams]);
+  const [{ path }, { preview, sort, t, category }] = await Promise.all([params, searchParams]);
   const resolved = await resolve(path);
   if (!resolved) notFound();
   const { menu, parent, postSlug, edit } = resolved;
@@ -106,12 +115,21 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
 
   if (menu.type === "board") {
     const boardPath = menuPath(menu, parent)!;
+    const blog = menu.board_layout === "blog";
     const loginFor = (next: string) => redirect(`/login?next=${encodeURIComponent(next)}`);
 
     if (postSlug === BOARD_SUBMIT_SLUG) {
       const access = await getWriteAccess(menu.id);
       if (!access.ok && access.reason === "login") loginFor(`${boardPath}/${BOARD_SUBMIT_SLUG}`);
-      return <BoardWritePage menu={menu} parent={parent} boardPath={boardPath} access={access} />;
+      return (
+        <BoardWritePage
+          menu={menu}
+          parent={parent}
+          boardPath={boardPath}
+          access={access}
+          blogCategories={blog ? await getAiNewsCategories() : undefined}
+        />
+      );
     }
     if (edit && postSlug) {
       // 수정은 글쓰기 등급과 관계없이 작성자 본인이면 된다. 남의 글·없는 글은 404.
@@ -126,6 +144,7 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
           boardPath={boardPath}
           access={member}
           post={post ?? undefined}
+          blogCategories={blog ? await getAiNewsCategories() : undefined}
         />
       );
     }
@@ -135,6 +154,20 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
       const imageUrlPrefix = boardImagePrefix();
       if (!post || !imageUrlPrefix) notFound();
       const comments = await getBoardComments(post.id, detailViewer);
+      if (blog) {
+        return (
+          <BlogPostView
+            menu={menu}
+            parent={parent}
+            post={post}
+            comments={comments}
+            viewer={detailViewer}
+            imageUrlPrefix={imageUrlPrefix}
+            popular={await getPopularPosts(menu, parent, 4)}
+            now={Date.now()}
+          />
+        );
+      }
       return (
         <BoardPostView
           menu={menu}
@@ -144,6 +177,29 @@ export default async function MenuOrPostPage({ params, searchParams }: Props) {
           viewer={detailViewer}
           imageUrlPrefix={imageUrlPrefix}
           now={Date.now()}
+        />
+      );
+    }
+    if (blog) {
+      const categories = await getAiNewsCategories();
+      // 목록에 없는 카테고리 값은 무시하고 전체를 보여 준다.
+      const picked = category && categories.includes(category) ? category : null;
+      const [page, viewer, popular, recentComments] = await Promise.all([
+        getBoardFeedPage(menu, parent, parseFeedOrder("new", "all"), null, new Date(), picked),
+        getBoardViewer(menu.id),
+        getPopularPosts(menu, parent),
+        menu.board_allow_comments ? getRecentComments(menu, parent) : Promise.resolve([]),
+      ]);
+      return (
+        <BlogFeed
+          menu={menu}
+          parent={parent}
+          categories={categories}
+          category={picked}
+          page={page}
+          viewer={viewer}
+          popular={popular}
+          recentComments={recentComments}
         />
       );
     }

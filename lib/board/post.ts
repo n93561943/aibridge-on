@@ -26,6 +26,10 @@ export type BoardPostDetail = {
   score: number;
   commentCount: number;
   myVote: number;
+  /** 블로그형(F-18) 칸 */
+  summary: string | null;
+  coverImage: string | null;
+  category: string | null;
 };
 
 export type BoardDetailViewer = {
@@ -97,7 +101,9 @@ export async function getBoardPost(
 ): Promise<BoardPostDetail | null> {
   const { data } = await createAdminClient()
     .from("posts")
-    .select("id, title, slug, content, created_at, score, comment_count, is_pinned, author_id")
+    .select(
+      "id, title, slug, content, created_at, score, comment_count, is_pinned, author_id, summary, cover_image, category",
+    )
     .eq("menu_id", menu.id)
     .eq("slug", slug)
     .eq("status", "published")
@@ -122,6 +128,9 @@ export async function getBoardPost(
     author: (data.author_id && authors.get(data.author_id)) || "탈퇴한 회원",
     isMine: !!viewer.userId && data.author_id === viewer.userId,
     isPinned: data.is_pinned,
+    summary: data.summary,
+    coverImage: data.cover_image,
+    category: data.category,
     score: data.score,
     commentCount: data.comment_count,
     myVote: votes.get(data.id) ?? 0,

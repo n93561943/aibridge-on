@@ -54,7 +54,16 @@ export const writeAccessMessages: Record<Exclude<WriteAccess, { ok: true }>["rea
   role: "이 게시판에 글을 쓸 수 있는 등급이 아닙니다.",
 };
 
-export type OwnBoardPost = { id: string; menuId: string; title: string; content: Block[] };
+export type OwnBoardPost = {
+  id: string;
+  menuId: string;
+  title: string;
+  content: Block[];
+  /** 블로그형 게시판(F-18) 칸 */
+  summary: string | null;
+  coverImage: string | null;
+  category: string | null;
+};
 
 /**
  * 수정 화면용 본인 글. 본문 컬럼은 회원이 직접 읽을 수 없어(P3 결정 1) service role로 읽되,
@@ -67,7 +76,7 @@ export async function getOwnBoardPost(
 ): Promise<OwnBoardPost | null> {
   const { data } = await createAdminClient()
     .from("posts")
-    .select("id, menu_id, title, content")
+    .select("id, menu_id, title, content, summary, cover_image, category")
     .eq("menu_id", menuId)
     .eq("slug", slug)
     .eq("author_id", userId)
@@ -80,5 +89,8 @@ export async function getOwnBoardPost(
     menuId: data.menu_id!,
     title: data.title,
     content: (data.content ?? []) as unknown as Block[],
+    summary: data.summary,
+    coverImage: data.cover_image,
+    category: data.category,
   };
 }

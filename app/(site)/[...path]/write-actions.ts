@@ -5,7 +5,13 @@ import { randomUUID } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
-import { cleanBoardContent, boardTitleSchema, uploadUrlPrefix } from "@/lib/board/content";
+import {
+  BLOG_SUMMARY_MAX,
+  boardTitleSchema,
+  cleanBoardContent,
+  storagePathFromUrl,
+  uploadUrlPrefix,
+} from "@/lib/board/content";
 import {
   findActiveBoard,
   getActiveMember,
@@ -22,6 +28,7 @@ import {
 } from "@/lib/posts/constants";
 import { newPostSlug } from "@/lib/posts/editor";
 import { POSTS_CACHE_TAG } from "@/lib/posts/public";
+import { getAiNewsCategories } from "@/lib/settings/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database";
@@ -139,30 +146,82 @@ export async function confirmBoardUpload(
  * 권한: 화면 + 여기(글쓰기 등급·본문 규칙·본인 업로드만) + DB(RLS·트리거: 등급·1분 제한·관리 항목 고정)
  */
 
-/** 제목·본문 검사와 "본문 이미지가 모두 본인 업로드인가" 확인 */
+type FieldName = "title" | "category" | "summary" | "coverImage";
+
+type ValidPost = {
+  ok: true;
+  title: string;
+  content: Json;
+  contentText: string;
+  /** 본문 이미지 + 대표 이미지 업로드 경로(글과 연결한다) */
+  imagePaths: string[];
+  summary: string | null;
+  coverImage: string | null;
+  category: string | null;
+};
+
+/**
+ * 제목·본문 검사와 "본문·대표 이미지가 모두 본인 업로드인가" 확인.
+ * 블로그형 게시판(F-18)이면 소제목·인용 블록, 카테고리(필수, 설정 목록 안), 요약·대표 이미지(선택)를 받는다.
+ */
 async function validatePost(
-  input: { title: unknown; content: unknown },
+  input: {
+    title: unknown;
+    content: unknown;
+    summary?: unknown;
+    coverImage?: unknown;
+    category?: unknown;
+  },
   userId: string,
-): Promise<
-  | { ok: true; title: string; content: Json; contentText: string; imagePaths: string[] }
-  | { ok: false; message: string; field?: "title" }
-> {
+  blog: boolean,
+): Promise<ValidPost | { ok: false; message: string; field?: FieldName }> {
   const title = boardTitleSchema.safeParse(input.title);
   if (!title.success) return { ok: false, message: title.error.issues[0].message, field: "title" };
 
   const config = getSupabasePublicConfig();
   if (!config) return { ok: false, message: `저장하지 못했습니다. ${RETRY}` };
-  const body = cleanBoardContent(input.content, uploadUrlPrefix(config.url));
+  const prefix = uploadUrlPrefix(config.url);
+  const body = cleanBoardContent(input.content, prefix, { rich: blog });
   if (!body.ok) return body;
 
-  if (body.imagePaths.length) {
+  let summary: string | null = null;
+  let coverImage: string | null = null;
+  let category: string | null = null;
+  const paths = [...body.imagePaths];
+  if (blog) {
+    const categories = await getAiNewsCategories();
+    category = typeof input.category === "string" ? input.category.trim() : "";
+    if (!category || !categories.includes(category)) {
+      return { ok: false, message: "카테고리를 골라 주세요.", field: "category" };
+    }
+    const rawSummary = typeof input.summary === "string" ? input.summary.trim() : "";
+    if (rawSummary.length > BLOG_SUMMARY_MAX) {
+      return {
+        ok: false,
+        message: `요약은 ${BLOG_SUMMARY_MAX}자 이하여야 합니다.`,
+        field: "summary",
+      };
+    }
+    summary = rawSummary || null;
+    if (typeof input.coverImage === "string" && input.coverImage) {
+      const coverPath = storagePathFromUrl(input.coverImage, prefix);
+      if (!coverPath) {
+        return { ok: false, message: "대표 이미지를 다시 올려 주세요.", field: "coverImage" };
+      }
+      coverImage = input.coverImage;
+      paths.push(coverPath);
+    }
+  }
+
+  const imagePaths = [...new Set(paths)];
+  if (imagePaths.length) {
     const supabase = await createClient();
     const { data } = await supabase
       .from("attachments")
       .select("storage_path")
       .eq("uploaded_by", userId)
-      .in("storage_path", body.imagePaths);
-    if ((data?.length ?? 0) !== body.imagePaths.length) {
+      .in("storage_path", imagePaths);
+    if ((data?.length ?? 0) !== imagePaths.length) {
       return {
         ok: false,
         message: "직접 올린 이미지만 쓸 수 있습니다. 이미지를 다시 올려 주세요.",
@@ -174,7 +233,10 @@ async function validatePost(
     title: title.data,
     content: body.content as unknown as Json,
     contentText: body.contentText,
-    imagePaths: body.imagePaths,
+    imagePaths,
+    summary,
+    coverImage,
+    category,
   };
 }
 
@@ -188,9 +250,21 @@ function saveErrorMessage(error: { code?: string; message: string }): string {
 }
 
 export type SaveResult =
-  { ok: true; href: string } | { ok: false; message: string; field?: "title" };
+  { ok: true; href: string } | { ok: false; message: string; field?: FieldName };
 
-const createSchema = z.object({ menuId: z.uuid(), title: z.unknown(), content: z.unknown() });
+/** 블로그형 게시판(F-18)에서만 쓰는 칸. 피드형 게시판은 무시한다. */
+const blogFields = {
+  summary: z.unknown().optional(),
+  coverImage: z.unknown().optional(),
+  category: z.unknown().optional(),
+};
+
+const createSchema = z.object({
+  menuId: z.uuid(),
+  title: z.unknown(),
+  content: z.unknown(),
+  ...blogFields,
+});
 
 export async function createBoardPost(input: z.input<typeof createSchema>): Promise<SaveResult> {
   const parsed = createSchema.safeParse(input);
@@ -200,7 +274,7 @@ export async function createBoardPost(input: z.input<typeof createSchema>): Prom
   const access = await getWriteAccess(board.menu.id);
   if (!access.ok) return { ok: false, message: writeAccessMessages[access.reason] };
 
-  const post = await validatePost(parsed.data, access.userId);
+  const post = await validatePost(parsed.data, access.userId, board.menu.board_layout === "blog");
   if (!post.ok) return post;
 
   const supabase = await createClient();
@@ -214,6 +288,9 @@ export async function createBoardPost(input: z.input<typeof createSchema>): Prom
       p_content: post.content,
       p_content_text: post.contentText,
       p_upload_paths: post.imagePaths,
+      p_summary: post.summary ?? undefined,
+      p_cover_image: post.coverImage ?? undefined,
+      p_category: post.category ?? undefined,
     });
     if (!error) {
       revalidateTag(POSTS_CACHE_TAG);
@@ -229,6 +306,7 @@ const updateSchema = z.object({
   postId: z.uuid(),
   title: z.unknown(),
   content: z.unknown(),
+  ...blogFields,
 });
 
 export async function updateBoardPost(input: z.input<typeof updateSchema>): Promise<SaveResult> {
@@ -241,7 +319,7 @@ export async function updateBoardPost(input: z.input<typeof updateSchema>): Prom
   if (!member.ok) return { ok: false, message: writeAccessMessages[member.reason] };
   const userId = member.userId;
 
-  const post = await validatePost(parsed.data, userId);
+  const post = await validatePost(parsed.data, userId, board.menu.board_layout === "blog");
   if (!post.ok) return post;
 
   const supabase = await createClient();
@@ -251,6 +329,9 @@ export async function updateBoardPost(input: z.input<typeof updateSchema>): Prom
     p_content: post.content,
     p_content_text: post.contentText,
     p_upload_paths: post.imagePaths,
+    p_summary: post.summary ?? undefined,
+    p_cover_image: post.coverImage ?? undefined,
+    p_category: post.category ?? undefined,
   });
   if (error) {
     return {

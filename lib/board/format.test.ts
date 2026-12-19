@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  blogSummary,
+  blogThumbnail,
   feedOrderHref,
   firstImageUrl,
   formatCompact,
@@ -120,5 +122,26 @@ describe("카드 미리보기", () => {
     ];
     expect(firstImageUrl(content, prefix)).toBe(`${prefix}board/u/b.png`);
     expect(firstImageUrl(content.slice(0, 1), prefix)).toBeNull();
+  });
+});
+
+describe("블로그 썸네일·요약(F-18)", () => {
+  const prefix = "https://abc.supabase.co/storage/v1/object/public/post-files/";
+  const img = (url: string) => ({ type: "image", props: { url }, content: [], children: [] });
+
+  it("썸네일: 대표 이미지 → 본문 첫 이미지 → 없음", () => {
+    const cover = `${prefix}board/u/cover.png`;
+    const body = `${prefix}board/u/body.png`;
+    expect(blogThumbnail(cover, [img(body)], prefix)).toBe(cover);
+    expect(blogThumbnail(null, [img(body)], prefix)).toBe(body);
+    expect(blogThumbnail(null, [], prefix)).toBeNull();
+    // 사이트 Storage가 아닌 대표 이미지는 쓰지 않는다
+    expect(blogThumbnail("https://evil.example/a.png", [img(body)], prefix)).toBe(body);
+  });
+
+  it("요약: 직접 쓴 요약 → 본문 앞부분", () => {
+    expect(blogSummary("  직접\n쓴 요약 ", "본문")).toBe("직접 쓴 요약");
+    expect(blogSummary(null, "본문 앞부분")).toBe("본문 앞부분");
+    expect(blogSummary("   ", "본문")).toBe("본문");
   });
 });

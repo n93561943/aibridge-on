@@ -20,6 +20,7 @@ import { useState } from "react";
 
 import type { Block } from "@/lib/posts/content";
 
+import { blogSchema } from "./blog-schema";
 import { boardSchema, type BoardPartialBlock } from "./board-schema";
 
 // 쓰지 않는 기본 슬래시 메뉴 항목(스키마에 없는 블록은 BlockNote가 알아서 뺀다)
@@ -47,20 +48,31 @@ export type BoardEditorProps = {
   initialContent: Block[];
   onChange: (content: Block[]) => void;
   uploadFile: (file: File) => Promise<string>;
+  /** blog: 블로그형 게시판(소제목·인용 추가, F-18) */
+  variant?: "board" | "blog";
 };
 
 /**
  * 게시판 글쓰기 에디터(F-08 간소화): 문단·굵게·인라인 코드·링크·목록·코드 블록·이미지.
  * 브라우저 전용이므로 next/dynamic(ssr: false)으로 불러온다.
  */
-export default function BoardEditor({ initialContent, onChange, uploadFile }: BoardEditorProps) {
+export default function BoardEditor({
+  initialContent,
+  onChange,
+  uploadFile,
+  variant = "board",
+}: BoardEditorProps) {
+  const blog = variant === "blog";
   const editor = useCreateBlockNote({
-    schema: boardSchema,
+    // 두 스키마는 블록 구성만 다르고 쓰는 방법은 같다(타입은 게시판 스키마로 맞춘다).
+    schema: (blog ? blogSchema : boardSchema) as typeof boardSchema,
     dictionary: {
       ...ko,
       placeholders: {
         ...ko.placeholders,
-        emptyDocument: "내용을 입력하세요. '/'로 목록·코드·이미지를 넣을 수 있습니다.",
+        emptyDocument: blog
+          ? "내용을 입력하세요. '/'로 소제목·인용·목록·코드·이미지를 넣을 수 있습니다."
+          : "내용을 입력하세요. '/'로 목록·코드·이미지를 넣을 수 있습니다.",
       },
     },
     initialContent: initialContent.length

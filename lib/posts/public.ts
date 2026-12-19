@@ -25,6 +25,8 @@ export type PublicPost = PublicPostSummary & {
   content: Block[];
   contentText: string;
   updatedAt: string;
+  /** 대표 이미지(블로그형 게시판의 공유 미리보기용). 미리보기 글에는 없다. */
+  coverImage?: string | null;
 };
 
 export type Viewer = { canSeeTeacherOnly: boolean; isAdmin: boolean };
@@ -87,7 +89,7 @@ const getPublishedPostRaw = unstable_cache(
   async (menuId: string, slug: string): Promise<PublicPost | null> => {
     const { data, error } = await createAdminClient()
       .from("posts")
-      .select(`${SUMMARY_COLUMNS}, menu_id, content, content_text, updated_at`)
+      .select(`${SUMMARY_COLUMNS}, menu_id, content, content_text, updated_at, cover_image`)
       .eq("menu_id", menuId)
       .eq("slug", slug)
       .eq("status", "published")
@@ -102,6 +104,7 @@ const getPublishedPostRaw = unstable_cache(
       content: (data.content ?? []) as unknown as Block[],
       contentText: data.content_text,
       updatedAt: data.updated_at,
+      coverImage: data.cover_image,
     };
   },
   ["published-post"],

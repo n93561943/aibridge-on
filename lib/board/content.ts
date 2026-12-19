@@ -17,7 +17,14 @@ export const BOARD_BLOCK_TYPES = [
   "image",
 ] as const;
 
+/** 블로그형 게시판(F-18)에서 더 쓸 수 있는 블록. DB board_content_problem(p_rich)과 같게 유지한다. */
+export const BLOG_EXTRA_BLOCK_TYPES = ["heading", "quote"] as const;
+/** 블로그 소제목 단계(제목 1·2 → 화면에서 h2·h3, 글 제목이 h1) */
+export const BLOG_HEADING_LEVELS = [1, 2] as const;
+
 export const BOARD_TITLE_MAX = 300;
+/** 블로그 글 요약(목록에 2줄로 보임). DB posts.summary는 300자까지 */
+export const BLOG_SUMMARY_MAX = 200;
 const MAX_CONTENT_CHARS = 100_000;
 const MAX_BLOCKS = 500;
 /** 목록 들여쓰기 최대 단계 */
@@ -94,14 +101,17 @@ function cleanInline(content: unknown, allowStyles: boolean, allowLinks: boolean
 const TEXT_PROPS = { textColor: "default", backgroundColor: "default", textAlignment: "left" };
 const LANGUAGE = /^[a-z0-9+#-]{1,20}$/;
 
-type CleanState = { count: number; imagePaths: string[]; prefix: string };
+type CleanState = { count: number; imagePaths: string[]; prefix: string; rich: boolean };
 
 function cleanBlock(raw: unknown, depth: number, state: CleanState): Block {
   if (++state.count > MAX_BLOCKS) throw new ContentError("본문이 너무 깁니다.");
   if (!raw || typeof raw !== "object") throw new ContentError("본문 형식이 올바르지 않습니다.");
   const block = raw as Record<string, unknown>;
   const type = block.type as string;
-  if (!(BOARD_BLOCK_TYPES as readonly string[]).includes(type)) {
+  const allowed =
+    (BOARD_BLOCK_TYPES as readonly string[]).includes(type) ||
+    (state.rich && (BLOG_EXTRA_BLOCK_TYPES as readonly string[]).includes(type));
+  if (!allowed) {
     throw new ContentError("게시판에서 쓸 수 없는 블록이 있습니다.");
   }
   const id =
@@ -118,6 +128,27 @@ function cleanBlock(raw: unknown, depth: number, state: CleanState): Block {
   const children = rawChildren.map((c) => cleanBlock(c, depth + 1, state));
 
   switch (type) {
+    case "heading": {
+      const level = props.level;
+      if (!(BLOG_HEADING_LEVELS as readonly unknown[]).includes(level)) {
+        throw new ContentError("소제목은 제목 1·2까지만 쓸 수 있습니다.");
+      }
+      return {
+        id,
+        type,
+        props: { ...TEXT_PROPS, level: level as number, isToggleable: false },
+        content: cleanInline(block.content, true, true),
+        children,
+      };
+    }
+    case "quote":
+      return {
+        id,
+        type,
+        props: { textColor: "default", backgroundColor: "default" },
+        content: cleanInline(block.content, true, true),
+        children,
+      };
     case "paragraph":
     case "bulletListItem":
       return {
@@ -206,8 +237,13 @@ export type BoardContentResult =
 /**
  * 게시판 본문 검사·정리. 본문은 비어도 된다(제목만 필수). prefix는 uploadUrlPrefix(Supabase 주소).
  * imagePaths(본문에 쓰인 업로드 경로)는 호출하는 쪽이 "본인이 올린 파일인지" 다시 확인한다.
+ * rich: 블로그형 게시판이면 소제목(2·3단계)·인용 블록도 받는다.
  */
-export function cleanBoardContent(raw: unknown, prefix: string): BoardContentResult {
+export function cleanBoardContent(
+  raw: unknown,
+  prefix: string,
+  options: { rich?: boolean } = {},
+): BoardContentResult {
   if (!Array.isArray(raw)) return { ok: false, message: "본문 형식이 올바르지 않습니다." };
   try {
     if (JSON.stringify(raw).length > MAX_CONTENT_CHARS) {
@@ -216,7 +252,7 @@ export function cleanBoardContent(raw: unknown, prefix: string): BoardContentRes
   } catch {
     return { ok: false, message: "본문 형식이 올바르지 않습니다." };
   }
-  const state: CleanState = { count: 0, imagePaths: [], prefix };
+  const state: CleanState = { count: 0, imagePaths: [], prefix, rich: options.rich === true };
   try {
     const content = trimEmptyParagraphs(raw.map((b) => cleanBlock(b, 0, state)));
     return {

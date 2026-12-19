@@ -8,12 +8,16 @@ import {
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { type BoardPostCard, getBoardFeedPage } from "@/lib/board/feed";
+import { parseFeedOrder } from "@/lib/board/format";
 import { getPublicMenuTree } from "@/lib/menus/queries";
 import { menuHref, type MenuNode, postPath } from "@/lib/menus/tree";
 import { listRecentPublished, type RecentPost } from "@/lib/posts/public";
 import { getHomeHeroText } from "@/lib/settings/queries";
 import { bridgeStages, type BridgeStageKey, siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
+
+import { BlogThumbnail, CategoryChip } from "./[...path]/blog-post-row";
 
 const stageColor: Record<BridgeStageKey, string> = {
   literacy: "bg-stage-literacy text-stage-literacy-foreground",
@@ -23,7 +27,7 @@ const stageColor: Record<BridgeStageKey, string> = {
 };
 
 const RECENT_LESSONS = 6;
-const RECENT_NOTICES = 3;
+const RECENT_NEWS = 3;
 /** listRecentPublished에 주는 조회 개수. 통계 수치가 이 값에 닿으면 "+"를 붙인다(정확한 전체 집계는 아님). */
 const RECENT_FETCH_LIMIT = 60;
 
@@ -47,7 +51,7 @@ function dateLabel(iso: string | null) {
     : "";
 }
 
-/** 홈(F-11): 로고·부제, AI Bridge 모델, 메뉴 바로가기, 최근 공개 자료 6개, 최근 공지 3개 */
+/** 홈(F-11): 로고·부제, AI Bridge 모델, 메뉴 바로가기, 최근 공개 자료 6개, 최근 AI소식 3개(F-18) */
 export default async function HomePage() {
   const [tree, recent, heroText] = await Promise.all([
     getPublicMenuTree(),
@@ -67,9 +71,17 @@ export default async function HomePage() {
     return m ? [{ post, ...m }] : [];
   });
   const lessonsAll = withMenu.filter((x) => x.menu.type === "series");
-  const noticesAll = withMenu.filter((x) => x.menu.type === "board");
   const lessons = lessonsAll.slice(0, RECENT_LESSONS);
-  const notices = noticesAll.slice(0, RECENT_NOTICES);
+  // 블로그형 게시판(AI소식)의 최근 글. 블로그형 게시판이 없으면 영역을 숨긴다.
+  const blogMenu = [...menus.values()].find(
+    (m) => m.menu.type === "board" && m.menu.board_layout === "blog",
+  );
+  const newsAll = blogMenu ? withMenu.filter((x) => x.menu.id === blogMenu.menu.id) : [];
+  const news: BoardPostCard[] = blogMenu
+    ? await getBoardFeedPage(blogMenu.menu, blogMenu.parent, parseFeedOrder("new", "all"), null)
+        .then((page) => page.posts.filter((p) => !p.isPinned).slice(0, RECENT_NEWS))
+        .catch(() => [])
+    : [];
 
   const cards = tree.flatMap((node) => {
     const target = menuHref(node);
@@ -83,7 +95,7 @@ export default async function HomePage() {
       <section className="relative -mx-4 overflow-hidden rounded-3xl border bg-gradient-to-br from-brand/12 via-background to-stage-coding/10 px-6 py-12 sm:mx-0 sm:px-12 sm:py-20">
         <svg
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 size-full opacity-[0.07] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"
+          className="pointer-events-none absolute inset-0 -z-10 size-full [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)] opacity-[0.07]"
         >
           <pattern id="home-hero-dots" width="24" height="24" patternUnits="userSpaceOnUse">
             <circle cx="2" cy="2" r="2" className="fill-brand" />
@@ -110,7 +122,7 @@ export default async function HomePage() {
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
             <Stat value={cards.length} label="학습 메뉴" />
             <Stat value={countLabel(lessonsAll.length)} label="공개 차시" />
-            <Stat value={countLabel(noticesAll.length)} label="공지사항" />
+            {blogMenu && <Stat value={countLabel(newsAll.length)} label={blogMenu.menu.title} />}
           </dl>
         </div>
       </section>
@@ -216,21 +228,35 @@ export default async function HomePage() {
         )}
       </section>
 
-      {notices.length > 0 && (
-        <section aria-labelledby="notice-heading" className="flex flex-col gap-4">
-          <h2 id="notice-heading" className="text-xl font-semibold">
-            최근 공지
-          </h2>
-          <ul aria-label="최근 공지" className="flex flex-col divide-y rounded-xl border">
-            {notices.map(({ post, menu, parent }) => (
+      {blogMenu && news.length > 0 && (
+        <section aria-labelledby="news-heading" className="flex flex-col gap-4">
+          <div className="flex items-end justify-between gap-3">
+            <h2 id="news-heading" className="text-xl font-semibold">
+              최근 {blogMenu.menu.title}
+            </h2>
+            <Link
+              href={menuHref(blogMenu.menu, blogMenu.parent)?.href ?? "/"}
+              className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+            >
+              전체 보기
+              <ArrowRightIcon aria-hidden className="size-4" />
+            </Link>
+          </div>
+          <ul aria-label={`최근 ${blogMenu.menu.title}`} className="grid gap-5 sm:grid-cols-3">
+            {news.map((post) => (
               <li key={post.id}>
-                <Link
-                  href={postPath(menu, parent, post.slug)}
-                  className="flex items-center gap-3 p-4 hover:bg-muted/50"
-                >
-                  <span className="min-w-0 flex-1 truncate font-medium">{post.title}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {dateLabel(post.publishedAt)}
+                <Link href={post.href} className="group flex flex-col gap-3">
+                  <BlogThumbnail url={post.thumbnailUrl} category={post.category} />
+                  <span className="flex flex-col gap-1.5">
+                    {post.category && (
+                      <CategoryChip category={post.category} className="self-start" />
+                    )}
+                    <span className="line-clamp-2 font-semibold break-keep group-hover:text-primary">
+                      {post.title}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {post.author} · {dateLabel(post.createdAt)}
+                    </span>
                   </span>
                 </Link>
               </li>

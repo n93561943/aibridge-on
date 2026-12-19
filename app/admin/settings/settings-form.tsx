@@ -17,9 +17,11 @@ export function SettingsForm({
   ai,
   contactEmail,
   levelThresholds,
+  aiNewsCategories,
   defaultTagline,
 }: {
   levelThresholds: string;
+  aiNewsCategories: string;
   ai: AiSettings;
   homeHeroText: string;
   onlineJudgeUrl: string;
@@ -93,6 +95,28 @@ export function SettingsForm({
         </p>
         <p id="levelThresholds-error" className="text-sm text-destructive empty:hidden">
           {errors.levelThresholds}
+        </p>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2 rounded-xl border bg-background p-4">
+        <legend className="px-1 font-semibold">AI소식</legend>
+        <Label htmlFor="aiNewsCategories">카테고리</Label>
+        <textarea
+          id="aiNewsCategories"
+          name="aiNewsCategories"
+          defaultValue={aiNewsCategories}
+          rows={6}
+          aria-invalid={!!errors.aiNewsCategories || undefined}
+          aria-describedby="aiNewsCategories-hint aiNewsCategories-error"
+          className="w-full max-w-sm rounded-lg border bg-transparent px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+        />
+        <p id="aiNewsCategories-hint" className="text-xs text-muted-foreground">
+          한 줄에 하나씩, 최대 20개(각 20자 이하). 교사가 글을 쓸 때 이 중 하나를 고르고, 목록 위
+          칩으로 걸러 볼 수 있습니다. 이미 쓴 글의 카테고리는 이름을 바꾸거나 지워도 그대로
+          남습니다.
+        </p>
+        <p id="aiNewsCategories-error" className="text-sm text-destructive empty:hidden">
+          {errors.aiNewsCategories}
         </p>
       </fieldset>
 

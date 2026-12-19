@@ -7,6 +7,7 @@ import { aiSettingsFormSchema, aiSettingsRows } from "@/lib/ai/settings";
 import { requireAdmin } from "@/lib/auth/current-user";
 import { JUDGE_LEVEL_SETTING_KEY, parseThresholdsInput, thresholdsError } from "@/lib/judge/level";
 import { POSTS_CACHE_TAG } from "@/lib/posts/public";
+import { AI_NEWS_CATEGORIES_SETTING_KEY, parseCategoriesInput } from "@/lib/settings/ai-news";
 import { ONLINE_JUDGE_SETTING_KEY } from "@/lib/settings/online-judge";
 import {
   BOARD_UPLOAD_LIMIT_SETTING_KEY,
@@ -72,12 +73,15 @@ export async function saveSettings(
     aiDailyLimitTeacher: formData.get("aiDailyLimitTeacher") || undefined,
     aiDailyLimitAdmin: formData.get("aiDailyLimitAdmin") || undefined,
   });
-  if (!parsed.success || !ai.success || thresholdsMessage) {
+  // AI소식 카테고리: 한 줄에 하나. 비울 수 없다(글쓰기에 고를 목록이 있어야 한다).
+  const categories = parseCategoriesInput(String(formData.get("aiNewsCategories") ?? ""));
+  if (!parsed.success || !ai.success || thresholdsMessage || !categories.ok) {
     const errors: Record<string, string> = {};
     for (const issue of [...(parsed.error?.issues ?? []), ...(ai.error?.issues ?? [])]) {
       errors[String(issue.path[0])] ??= issue.message;
     }
     if (thresholdsMessage) errors.levelThresholds = thresholdsMessage;
+    if (!categories.ok) errors.aiNewsCategories = categories.message;
     return { errors };
   }
 
@@ -102,6 +106,10 @@ export async function saveSettings(
         .upsert({ key: JUDGE_LEVEL_SETTING_KEY, value: thresholds })
     : await supabase.from("site_settings").delete().eq("key", JUDGE_LEVEL_SETTING_KEY);
   if (levelError) return { message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  const { error: categoryError } = await supabase
+    .from("site_settings")
+    .upsert({ key: AI_NEWS_CATEGORIES_SETTING_KEY, value: categories.categories });
+  if (categoryError) return { message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
   const { error: aiError } = await supabase.from("site_settings").upsert(aiSettingsRows(ai.data));
   if (aiError) return { message: "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." };
 

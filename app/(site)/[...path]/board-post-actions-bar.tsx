@@ -75,9 +75,12 @@ export function BoardPostActionsBar({
             onNotice={setNotice}
           />
         )}
-        <a href="#comments" className={actionPillClass} aria-label={`댓글 ${post.commentCount}개`}>
+        {/* 보이는 숫자가 접근 가능한 이름에 그대로 들어가도록 aria-label 대신 숨김 글자를 쓴다 */}
+        <a href="#comments" className={actionPillClass}>
           <MessageSquare className="size-4" aria-hidden />
+          <span className="sr-only">댓글 </span>
           <span className="tabular-nums">{formatCompact(post.commentCount)}</span>
+          <span className="sr-only">개</span>
         </a>
         <ShareButton url={post.shareUrl} onNotice={setNotice} />
         {!post.isMine && (

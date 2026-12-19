@@ -108,3 +108,22 @@ export function firstImageUrl(content: unknown, allowedPrefix?: string): string 
   };
   return walk(stripTeacherOnlyBlocks(content as Block[]));
 }
+
+/**
+ * 블로그 목록 썸네일(F-18): 대표 이미지 → 본문 첫 이미지 → 없음(null, 화면이 색 자리표시를 그린다).
+ * 대표 이미지도 사이트 Storage 업로드 주소일 때만 쓴다.
+ */
+export function blogThumbnail(
+  coverImage: string | null,
+  content: unknown,
+  allowedPrefix: string,
+): string | null {
+  if (coverImage && coverImage.startsWith(allowedPrefix)) return coverImage;
+  return firstImageUrl(content, allowedPrefix);
+}
+
+/** 블로그 목록 요약: 직접 쓴 요약 → 본문 앞부분 */
+export function blogSummary(summary: string | null, contentText: string): string {
+  const own = summary?.replace(/\s+/g, " ").trim();
+  return own || previewText(contentText);
+}

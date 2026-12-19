@@ -24,6 +24,7 @@ function row(overrides: Partial<MenuRow> & Pick<MenuRow, "slug" | "type">): Menu
     board_write_role: overrides.type === "board" ? "admin" : null,
     board_allow_comments: true,
     board_allow_votes: true,
+    board_layout: "feed",
     sort_order: seq,
     is_active: true,
     created_at: "2026-10-03T00:00:00Z",
@@ -73,8 +74,16 @@ describe("menuInputSchema", () => {
       board_write_role: null,
       board_allow_comments: true,
       board_allow_votes: true,
+      board_layout: "feed",
       is_active: true,
     });
+  });
+
+  it("게시판 표시 형식: board만 blog를 쓸 수 있고, 다른 종류는 feed로 고정한다", () => {
+    const board = { ...base, type: "board", boardWriteRole: "teacher", boardLayout: "blog" };
+    expect(menuInputSchema.parse(board).board_layout).toBe("blog");
+    expect(menuInputSchema.parse({ ...base, boardLayout: "blog" }).board_layout).toBe("feed");
+    expect(menuInputSchema.safeParse({ ...board, boardLayout: "grid" }).success).toBe(false);
   });
 
   it.each(["AI-literacy", "ai_literacy", "ai literacy", "-ai", "ai-", "ai--x", "한글"])(

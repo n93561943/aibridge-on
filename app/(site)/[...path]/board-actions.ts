@@ -13,6 +13,7 @@ const loadMoreSchema = z.object({
   sort: z.string().max(10),
   period: z.string().max(10),
   cursor: z.string().min(1).max(500),
+  category: z.string().trim().min(1).max(20).nullish(),
 });
 
 /** 무한 스크롤: 다음 20개. 비회원도 부를 수 있다(공개 글만 돌려준다). */
@@ -21,6 +22,8 @@ export async function loadMoreBoardPosts(input: {
   sort: string;
   period: string;
   cursor: string;
+  /** 블로그형 게시판의 카테고리 필터 */
+  category?: string | null;
 }): Promise<BoardFeedPage> {
   const parsed = loadMoreSchema.safeParse(input);
   if (!parsed.success) return { posts: [], nextCursor: null };
@@ -31,6 +34,8 @@ export async function loadMoreBoardPosts(input: {
     board.parent,
     parseFeedOrder(parsed.data.sort, parsed.data.period),
     parsed.data.cursor,
+    new Date(),
+    board.menu.board_layout === "blog" ? (parsed.data.category ?? null) : null,
   );
 }
 

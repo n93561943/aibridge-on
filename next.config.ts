@@ -24,6 +24,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // 응답 헤더에 프레임워크 이름(x-powered-by: Next.js)을 드러내지 않는다
   poweredByHeader: false,
+  // 공지사항은 AI소식으로 바뀌었다(D13). 예전 주소·공유 링크를 새 주소로 보낸다.
+  async redirects() {
+    return [
+      { source: "/notice", destination: "/ai-news", permanent: true },
+      { source: "/notice/:path*", destination: "/ai-news/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
